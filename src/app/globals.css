@@ -1,0 +1,473 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Hilangkan ikon mata bawaan Microsoft Edge agar tidak dobel mata */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none !important;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #f1f5f9;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+  }
+}
+
+@layer components {
+  /* Card styles dengan aksen hangat BPS */
+  .card {
+    @apply bg-white rounded-xl shadow-card border border-amber-100/70 hover:border-amber-200/90 transition-all duration-300;
+  }
+
+  .card:hover {
+    @apply shadow-card-hover;
+  }
+
+  /* Stats card gradient backgrounds - BPS Tri-Color Identity */
+  .stats-blue {
+    background: linear-gradient(135deg, #005AA9 0%, #0077D4 100%);
+    box-shadow: 0 4px 14px 0 rgba(0, 90, 169, 0.22);
+  }
+
+  .stats-teal {
+    background: linear-gradient(135deg, #00A6B4 0%, #00C4D4 100%);
+    box-shadow: 0 4px 14px 0 rgba(0, 166, 180, 0.22);
+  }
+
+  .stats-green {
+    background: linear-gradient(135deg, #2E7D32 0%, #43A047 50%, #66BB6A 100%);
+    box-shadow: 0 4px 14px 0 rgba(46, 125, 50, 0.22);
+  }
+
+  .stats-orange {
+    background: linear-gradient(135deg, #E65100 0%, #F57C00 50%, #FFA726 100%);
+    box-shadow: 0 4px 14px 0 rgba(230, 81, 0, 0.22);
+  }
+
+  /* Button base */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-medium text-sm
+           transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply btn bg-bps-blue text-white hover:bg-bps-blue-600 focus:ring-bps-blue-300
+           active:scale-[0.98];
+  }
+
+  .btn-secondary {
+    @apply btn bg-white text-dark-700 border border-dark-200 hover:bg-dark-50
+           focus:ring-dark-200 active:scale-[0.98];
+  }
+
+  .btn-success {
+    @apply btn bg-bps-green text-white hover:bg-bps-green-600 focus:ring-bps-green-300
+           active:scale-[0.98];
+  }
+
+  .btn-danger {
+    @apply btn bg-red-500 text-white hover:bg-red-600 focus:ring-red-300
+           active:scale-[0.98];
+  }
+
+  .btn-warning {
+    @apply btn bg-bps-orange text-white hover:bg-bps-orange-600 focus:ring-bps-orange-300
+           active:scale-[0.98];
+  }
+
+  /* Input styles */
+  .input {
+    @apply w-full px-4 py-2.5 rounded-lg border border-dark-200 bg-white text-dark-800
+           placeholder:text-dark-300 text-sm
+           focus:outline-none focus:ring-2 focus:ring-bps-blue-200 focus:border-bps-blue
+           transition-all duration-200;
+  }
+
+  .input-label {
+    @apply block text-sm font-medium text-dark-600 mb-1.5;
+  }
+
+  /* Badge */
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-aman {
+    @apply badge bg-bps-green-50 text-bps-green-700;
+  }
+
+  .badge-rendah {
+    @apply badge bg-bps-orange-50 text-bps-orange-700;
+  }
+
+  .badge-habis {
+    @apply badge bg-red-50 text-red-700;
+  }
+
+  .badge-pending {
+    @apply badge bg-yellow-50 text-yellow-700;
+  }
+
+  .badge-approved {
+    @apply badge bg-bps-green-50 text-bps-green-700;
+  }
+
+  .badge-rejected {
+    @apply badge bg-red-50 text-red-700;
+  }
+
+  /* Table */
+  .table-container {
+    @apply w-full overflow-x-auto rounded-xl border border-dark-100;
+  }
+
+  .table-container table {
+    @apply w-full text-sm;
+  }
+
+  .table-container thead {
+    @apply bg-dark-50 border-b border-dark-100;
+  }
+
+  .table-container th {
+    @apply px-4 py-3 text-left text-xs font-semibold text-dark-500 uppercase tracking-wider;
+  }
+
+  .table-container td {
+    @apply px-4 py-3.5 text-dark-700 border-b border-dark-50;
+  }
+
+  .table-container tbody tr {
+    @apply transition-colors duration-150 hover:bg-amber-50/50;
+  }
+
+  /* Login background pattern - BPS Tri-Color Harmony (Biru, Orange, Hijau) */
+  .login-bg {
+    background: radial-gradient(circle at 15% 20%, rgba(245, 130, 31, 0.28) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(67, 160, 71, 0.25) 0%, transparent 45%),
+                radial-gradient(circle at 50% 50%, rgba(0, 90, 169, 0.4) 0%, transparent 70%),
+                linear-gradient(135deg, #001f3f 0%, #003665 40%, #004d80 70%, #001c36 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .login-bg::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at 25% 40%, rgba(245, 130, 31, 0.16) 0%, transparent 50%),
+                radial-gradient(circle at 75% 70%, rgba(67, 160, 71, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 50% 20%, rgba(0, 166, 180, 0.18) 0%, transparent 50%);
+    animation: loginBgMove 20s ease-in-out infinite;
+  }
+
+  @keyframes loginBgMove {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(2%, -2%) rotate(1deg); }
+    50% { transform: translate(-1%, 2%) rotate(-1deg); }
+    75% { transform: translate(1%, -1%) rotate(0.5deg); }
+  }
+
+  /* Glassmorphism card */
+  .glass-card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+
+  /* Page transitions */
+  .page-enter {
+    @apply animate-fade-in;
+  }
+
+  /* Sidebar active state */
+  .nav-active {
+    @apply bg-white/15 text-white font-semibold border-r-[3px] border-white;
+  }
+
+  .nav-item {
+    @apply flex items-center gap-3 px-4 py-2.5 text-white/75 rounded-lg mx-2
+           hover:bg-white/10 hover:text-white transition-all duration-200 text-sm;
+  }
+
+  /* Universal Print Styles — Dokumen Fisik Bersih Tanpa Header/Footer Browser (1/1, URL, Tanggal) & Elemen Web */
+  @media print {
+    @page {
+      margin: 0;
+    }
+
+    /* Reset Canvas */
+    html, body {
+      width: 100% !important;
+      height: auto !important;
+      min-height: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      color: #000000 !important;
+      overflow: visible !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      font-size: 11pt;
+    }
+
+    /* Sembunyikan seluruh UI navigasi, sidebar, header web, tombol aksi, pita warna, dan toast */
+    header,
+    aside,
+    nav,
+    footer,
+    button,
+    .no-print,
+    .print\:hidden,
+    [class*="toast"],
+    [role="status"],
+    .h-\[3px\],
+    div[class*="h-\[3px\]"],
+    div[class*="bg-gradient-to-r"],
+    div[class*="from-bps-blue"],
+    div[class*="via-bps-orange"] {
+      display: none !important;
+    }
+
+    .print-only {
+      display: block !important;
+    }
+
+    /* Netralkan pembungkus layout utama */
+    .min-h-screen {
+      min-height: auto !important;
+      background: #ffffff !important;
+    }
+
+    div[class*="lg:ml-"] {
+      margin-left: 0 !important;
+      padding: 0 !important;
+    }
+
+    main {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+
+    /* Netralkan SEMUA modal overlay & dialog popup sehingga tidak seperti screenshot */
+    .fixed.inset-0,
+    div[class*="fixed inset-0"],
+    .bg-black\/60,
+    .bg-black\/50 {
+      position: static !important;
+      background: transparent !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      display: block !important;
+      width: 100% !important;
+      height: auto !important;
+      overflow: visible !important;
+      box-shadow: none !important;
+      border: none !important;
+    }
+
+    .max-w-5xl,
+    .max-w-2xl,
+    .max-w-4xl,
+    .max-w-6xl,
+    div[class*="max-w-"],
+    div[class*="max-h-"] {
+      max-width: 100% !important;
+      width: 100% !important;
+      max-height: none !important;
+      height: auto !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      border: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      overflow: visible !important;
+      background: transparent !important;
+    }
+
+    /* Dokumen cetak murni */
+    #print-area {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      padding: 8mm 10mm !important;
+      box-sizing: border-box !important;
+      box-shadow: none !important;
+      border: none !important;
+      border-radius: 0 !important;
+      background: #ffffff !important;
+      color: #000000 !important;
+      overflow: visible !important;
+    }
+
+    /* Tabel & baris cetak rapi */
+    table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+    }
+
+    th, td {
+      border: 1px solid #000000 !important;
+    }
+
+    /* Cegah baris atau blok tanda tangan terpotong patah di tengah */
+    tr,
+    .avoid-break {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+  }
+}
+
+@layer utilities {
+  .text-gradient-bps {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-bps-blue via-bps-teal to-bps-green;
+  }
+}
+
+/* Hilangkan header dan footer bawaan browser di level root */
+@page {
+  margin: 0;
+}
+
+/* ============================================================ */
+/* STANDARISASI BLOK TANDA TANGAN BPS (.signature-block)        */
+/* Dipakai seragam di: Barang Masuk, Pengeluaran, Laporan        */
+/* ============================================================ */
+.signature-block {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  width: 100% !important;
+  margin-top: 24px !important;
+  break-inside: avoid !important;
+  page-break-inside: avoid !important;
+  font-size: 10.5pt !important;
+  color: #000000 !important;
+  line-height: 1.35 !important;
+}
+
+.signature-block .sig-col {
+  width: 270px !important;
+  text-align: center !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+}
+
+.signature-block .sig-title {
+  font-weight: 600 !important;
+  color: #000000 !important;
+}
+
+.signature-block .sig-space {
+  height: 60px !important;
+  min-height: 60px !important;
+  max-height: 60px !important;
+}
+
+.signature-block .sig-name {
+  font-weight: 700 !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px !important;
+  color: #000000 !important;
+  display: inline-block !important;
+}
+
+.signature-block .sig-nip {
+  font-size: 9.5pt !important;
+  font-weight: 500 !important;
+  margin-top: 2px !important;
+  color: #000000 !important;
+}
+
+@media print {
+  .signature-block {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    margin-top: 24px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    font-size: 10.5pt !important;
+    color: #000000 !important;
+    line-height: 1.35 !important;
+  }
+
+  .signature-block .sig-col {
+    width: 270px !important;
+    text-align: center !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+  }
+
+  .signature-block .sig-title {
+    font-weight: 600 !important;
+    color: #000000 !important;
+  }
+
+  .signature-block .sig-space {
+    height: 60px !important;
+    min-height: 60px !important;
+    max-height: 60px !important;
+  }
+
+  .signature-block .sig-name {
+    font-weight: 700 !important;
+    text-decoration: underline !important;
+    text-underline-offset: 3px !important;
+    color: #000000 !important;
+    display: inline-block !important;
+  }
+
+  .signature-block .sig-nip {
+    font-size: 9.5pt !important;
+    font-weight: 500 !important;
+    margin-top: 2px !important;
+    color: #000000 !important;
+  }
+}
+

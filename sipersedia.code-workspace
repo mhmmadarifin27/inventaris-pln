@@ -1,0 +1,19 @@
+{
+  "folders": [
+    {
+      "name": "SIMPAN OKUS — Persediaan BPS",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "window.title": "SIMPAN OKUS — BPS OKU Selatan",
+    "files.exclude": {
+      "**/.git": true,
+      "**/.next": true,
+      "**/.vercel": true,
+      "**/.agents": true,
+      "**/skills-lock.json": true,
+      "**/tsconfig.tsbuildinfo": true
+    }
+  }
+}
