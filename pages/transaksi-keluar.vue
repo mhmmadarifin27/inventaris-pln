@@ -107,7 +107,7 @@ const badgeClass = (st: string) => {
           />
         </div>
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-1.5">
           <button
             v-for="tab in ([['all', 'Semua'], ['pending', 'Menunggu'], ['approved', 'Disetujui'], ['rejected', 'Ditolak']] as const)"
             :key="tab[0]"

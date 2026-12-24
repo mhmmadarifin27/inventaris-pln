@@ -49,11 +49,6 @@ const openGroups = ref<Record<string, boolean>>({
   sistem: false,
 });
 
-const initials = computed(() => {
-  const name = user.value?.name || 'PLN';
-  return name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase();
-});
-
 interface NavItem {
   label: string;
   to: string;
@@ -421,15 +416,11 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onClickOutside))
         @click="profileMenuOpen = !profileMenuOpen"
       >
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded-xl bg-pln-blue text-white text-xs font-bold flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-pln-yellow/70">
-            <img
-              v-if="user?.avatar_url"
-              :src="user.avatar_url"
-              :alt="user.name"
-              class="w-full h-full object-cover"
-            />
-            <span v-else>{{ initials }}</span>
-          </div>
+          <UserAvatar
+            :src="user?.avatar_url"
+            :alt="user?.name || 'Profil'"
+            size-class="w-9 h-9 ring-2 ring-pln-yellow/70"
+          />
           <div v-if="!props.collapsed" class="min-w-0 leading-tight">
             <p class="text-xs font-bold text-slate-900 truncate">{{ user?.name || 'Pengguna' }}</p>
             <p class="text-[11px] text-slate-500 truncate mt-0.5">

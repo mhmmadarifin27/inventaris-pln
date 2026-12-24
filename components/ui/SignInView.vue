@@ -47,9 +47,20 @@ const showPassword = ref(false);
       <div class="hidden sm:block absolute top-28 left-0 w-2 h-10 bg-pln-yellow" />
     </div>
 
+    <!-- Mobile Hero Photo Banner (tampil di HP) -->
+    <div class="md:hidden relative w-full h-48 sm:h-56 flex-shrink-0 overflow-hidden bg-pln-blue-dark z-10">
+      <img
+        :src="props.heroImageSrc"
+        alt="PLN Indonesia Power UBP Keramasan"
+        class="w-full h-full object-cover object-center"
+      />
+      <div class="absolute inset-0 bg-gradient-to-t from-pln-blue-dark/70 via-pln-blue-dark/15 to-transparent" />
+      <div class="absolute bottom-0 left-0 right-0 h-1 bg-pln-yellow" />
+    </div>
+
     <!-- Left column: clean white card -->
-    <section class="flex-1 flex items-center justify-center p-6 sm:p-10 relative z-10">
-      <div class="w-full max-w-[420px] rounded-2xl bg-white border border-slate-200/90 shadow-[0_12px_40px_-12px_rgba(0,43,91,0.10)] p-7 sm:p-9">
+    <section class="flex-1 flex items-center justify-center px-4 py-6 sm:p-10 -mt-8 md:mt-0 relative z-10">
+      <div class="w-full max-w-[420px] rounded-2xl bg-white border border-slate-200/90 shadow-[0_12px_40px_-12px_rgba(0,43,91,0.12)] p-6 sm:p-9">
         <div class="flex flex-col gap-5">
           <div class="animate-element animate-delay-100">
             <img :src="props.logoSrc" alt="Logo PLN Indonesia Power" class="h-9 sm:h-10 w-auto object-contain" />

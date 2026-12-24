@@ -7,6 +7,7 @@ const emit = defineEmits<{ toggleMobile: [] }>();
 const { barangList, pendingSpbCount } = useInventory();
 
 const searchQuery = ref('');
+const mobileSearchOpen = ref(false);
 const notifOpen = ref(false);
 const notifRef = ref<HTMLElement | null>(null);
 
@@ -55,6 +56,11 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onClickOutside))
           <Menu class="w-5 h-5 pointer-events-none" />
         </button>
 
+        <div class="sm:hidden flex items-center gap-2 min-w-0">
+          <img src="/images/pln/logo-siguda.svg" alt="SIGUDA" class="w-7 h-7 rounded-lg flex-shrink-0" />
+          <span class="text-sm font-extrabold tracking-tight text-white truncate">SIGUDA</span>
+        </div>
+
         <div class="hidden sm:flex items-center px-2.5 py-1.5 rounded-xl bg-white shadow-xs flex-shrink-0">
           <img
             src="/images/pln/logo-pln-ip.png"
@@ -85,8 +91,17 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onClickOutside))
         </form>
       </div>
 
-      <!-- Right: Tanggal + Lonceng Notifikasi -->
-      <div class="flex items-center gap-2.5">
+      <!-- Right: Mobile Search + Tanggal + Lonceng Notifikasi -->
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Cari barang"
+          class="sm:hidden p-2.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+          @click="mobileSearchOpen = !mobileSearchOpen"
+        >
+          <Search class="w-4 h-4 pointer-events-none" />
+        </button>
+
         <div class="hidden md:flex items-center gap-1.5 text-xs font-medium text-sky-100 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15">
           <CalendarDays class="w-3.5 h-3.5 text-pln-yellow" />
           <span>{{ todayLabel }}</span>
@@ -149,6 +164,29 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onClickOutside))
           </div>
         </div>
       </div>
+    </div>
+    <!-- Mobile expandable search bar -->
+    <div v-if="mobileSearchOpen" class="sm:hidden px-4 pb-3">
+      <form
+        class="flex items-center gap-2 bg-white rounded-xl px-3.5 py-2 border border-pln-yellow"
+        @submit.prevent="handleSearch(); mobileSearchOpen = false"
+      >
+        <Search class="w-4 h-4 text-pln-blue flex-shrink-0" />
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="Cari barang atau cek stok..."
+          class="bg-transparent text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none w-full"
+        />
+        <button
+          v-if="searchQuery"
+          type="button"
+          class="text-slate-400 hover:text-slate-600 cursor-pointer"
+          @click="searchQuery = ''"
+        >
+          <X class="w-3.5 h-3.5" />
+        </button>
+      </form>
     </div>
     <!-- Strip kuning menyambung mulus dengan header sidebar -->
     <div class="h-[3px] w-full bg-pln-yellow" />

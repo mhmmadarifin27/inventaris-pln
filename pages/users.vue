@@ -105,7 +105,7 @@ const confirmDelete = async () => {
             class="input pl-10 py-2 text-xs"
           />
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-1.5">
           <button
             v-for="tab in ([['all', 'Semua'], ['admin', 'Admin'], ['user', 'Pegawai']] as const)"
             :key="tab[0]"
@@ -139,9 +139,14 @@ const confirmDelete = async () => {
             </tr>
             <tr v-for="u in filtered" :key="u.id" class="hover:bg-slate-50/70">
               <td class="px-5 py-3">
-                <p class="text-sm font-semibold text-slate-800">{{ u.name }}</p>
-                <p class="text-xs text-slate-500">{{ u.email }}</p>
-                <p v-if="u.nip" class="text-[11px] font-mono text-slate-400">NIP. {{ u.nip }}</p>
+                <div class="flex items-center gap-3">
+                  <UserAvatar :src="u.avatar_url" :alt="u.name" size-class="w-9 h-9" />
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold text-slate-800 truncate">{{ u.name }}</p>
+                    <p class="text-xs text-slate-500 truncate">{{ u.email }}</p>
+                    <p v-if="u.nip" class="text-[11px] font-mono text-slate-400">NIP. {{ u.nip }}</p>
+                  </div>
+                </div>
               </td>
               <td class="px-4 py-3 text-xs text-slate-600">{{ u.bidang || '-' }}</td>
               <td class="px-4 py-3 text-center">
