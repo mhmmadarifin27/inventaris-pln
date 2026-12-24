@@ -96,14 +96,14 @@ export const PENGELOLA_PERSEDIAAN: PejabatInfo = {
 };
 
 export const DEFAULT_INSTANSI_CONFIG: InstansiConfig = {
-  nama_aplikasi: 'SIMPAN PLN',
-  tagline: 'Sistem Informasi Manajemen Persediaan',
-  nama_instansi: 'PT PLN (PERSERO)',
-  nama_unit: 'UNIT PELAKSANA PELAYANAN PELANGGAN (UP3)',
-  kode_unit: 'PLN-UP3',
+  nama_aplikasi: 'SIGUDA',
+  tagline: 'Sistem Informasi Gudang',
+  nama_instansi: 'PT PLN INDONESIA POWER',
+  nama_unit: 'UNIT BISNIS PEMBANGKITAN (UBP) KERAMASAN',
+  kode_unit: 'UBP KERAMASAN',
   kota: 'Palembang',
-  alamat: 'Jl. Kapten A. Rivai No. 37, Kota Palembang, Sumatera Selatan',
-  website: 'https://web.pln.co.id',
+  alamat: 'Jl. Ki Merogan, Kel. Kemang Agung, Kec. Kertapati, Kota Palembang, Sumatera Selatan',
+  website: 'https://www.plnindonesiapower.co.id',
   email: 'gudang@pln.co.id',
   pejabat_kpb: PEJABAT_KPB,
   pengelola_persediaan: PENGELOLA_PERSEDIAAN,
@@ -117,9 +117,20 @@ export function getStoredInstansiConfig(): InstansiConfig {
     const raw = localStorage.getItem(INSTANSI_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
+      // Otomatis migrasikan nama default lama "SIMPAN PLN" ke "SIGUDA"
+      const isOldDefault = parsed.nama_aplikasi === 'SIMPAN PLN';
       return {
         ...DEFAULT_INSTANSI_CONFIG,
         ...parsed,
+        ...(isOldDefault
+          ? {
+              nama_aplikasi: DEFAULT_INSTANSI_CONFIG.nama_aplikasi,
+              tagline: DEFAULT_INSTANSI_CONFIG.tagline,
+              nama_instansi: DEFAULT_INSTANSI_CONFIG.nama_instansi,
+              nama_unit: DEFAULT_INSTANSI_CONFIG.nama_unit,
+              kode_unit: DEFAULT_INSTANSI_CONFIG.kode_unit,
+            }
+          : {}),
         pejabat_kpb: {
           ...DEFAULT_INSTANSI_CONFIG.pejabat_kpb,
           ...(parsed.pejabat_kpb || {}),

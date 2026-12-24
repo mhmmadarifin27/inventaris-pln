@@ -36,43 +36,19 @@ export interface SignInPageProps {
 // --- SUB-COMPONENTS ---
 
 const GlassInputWrapper = ({ children }: { children: React.ReactNode }) => (
-  <div className="rounded-2xl border border-slate-200/90 bg-slate-100/70 backdrop-blur-sm transition-all duration-200 focus-within:border-pln-blue focus-within:bg-sky-50/60 focus-within:ring-4 focus-within:ring-pln-blue/10">
+  <div className="rounded-xl border border-slate-200 bg-slate-50/70 transition-all duration-200 focus-within:border-[#0066B3] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#0066B3]/10">
     {children}
-  </div>
-);
-
-const TestimonialCard = ({ testimonial, delay }: { testimonial: Testimonial; delay: string }) => (
-  <div
-    className={`animate-testimonial ${delay} flex items-start gap-3 rounded-3xl bg-slate-900/55 backdrop-blur-xl border border-white/15 p-4 w-64 shadow-2xl shadow-black/30`}
-  >
-    {testimonial.avatarSrc ? (
-      <img
-        src={testimonial.avatarSrc}
-        className="h-10 w-10 object-cover rounded-2xl flex-shrink-0 ring-1 ring-white/20"
-        alt={testimonial.name}
-      />
-    ) : (
-      <div className="h-10 w-10 rounded-2xl flex-shrink-0 bg-gradient-to-br from-pln-blue via-pln-teal to-pln-yellow/90 flex items-center justify-center text-white shadow-md">
-        {testimonial.avatarBadge}
-      </div>
-    )}
-    <div className="text-xs leading-snug min-w-0">
-      <p className="font-bold text-white truncate">{testimonial.name}</p>
-      <p className="text-sky-200/80 text-[11px] truncate">{testimonial.handle}</p>
-      <p className="mt-1.5 text-white/85 leading-relaxed">{testimonial.text}</p>
-    </div>
   </div>
 );
 
 // --- MAIN COMPONENT ---
 
 export const SignInPage: React.FC<SignInPageProps> = ({
-  title = <span className="font-light text-slate-900 tracking-tighter">Selamat Datang</span>,
-  description = 'Masuk menggunakan akun Anda untuk melanjutkan',
+  title = <span className="font-extrabold text-slate-900 tracking-tight">SIGUDA</span>,
+  description = 'Sistem Informasi Gudang · PLN Indonesia Power UBP Keramasan',
   logoSrc = '/images/pln/logo-pln-ip.png',
   logoAlt = 'Logo PLN Indonesia Power',
   heroImageSrc = '/images/pln/keramasan-3.png',
-  testimonials = [],
   emailValue,
   passwordValue,
   onEmailChange,
@@ -88,12 +64,27 @@ export const SignInPage: React.FC<SignInPageProps> = ({
   const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <div className="min-h-[100dvh] flex flex-col md:flex-row w-full bg-[#f8fafc] text-slate-900 overflow-x-hidden">
-      {/* Left column: sign-in form */}
-      <section className="flex-1 flex items-center justify-center p-6 sm:p-10 relative">
-        <div className="h-1 w-full bg-gradient-to-r from-pln-blue via-pln-teal to-pln-yellow absolute top-0 left-0 md:hidden" />
+    <div className="min-h-[100dvh] flex flex-col md:flex-row w-full relative overflow-hidden bg-white text-slate-900">
+      {/* Clean White x Blue x Yellow geometric background accents */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* Soft clean blue wash top-left */}
+        <div
+          className="absolute -top-40 -left-40 w-[520px] h-[520px] rounded-full opacity-[0.07]"
+          style={{ backgroundColor: '#0066B3' }}
+        />
+        {/* Clean crisp PLN yellow accent bottom-left */}
+        <div
+          className="absolute -bottom-36 left-[12%] w-[360px] h-[360px] rounded-full opacity-[0.14]"
+          style={{ backgroundColor: '#FFD100' }}
+        />
+        {/* Minimalist diagonal blue & yellow corporate corner strips (top-left) */}
+        <div className="hidden sm:block absolute top-0 left-0 w-2 h-28 bg-[#0066B3]" />
+        <div className="hidden sm:block absolute top-28 left-0 w-2 h-10 bg-[#FFD100]" />
+      </div>
 
-        <div className="w-full max-w-md">
+      {/* Left column: clean white card */}
+      <section className="flex-1 flex items-center justify-center p-6 sm:p-10 relative z-10">
+        <div className="w-full max-w-[420px] rounded-2xl bg-white border border-slate-200/90 shadow-[0_12px_40px_-12px_rgba(0,43,91,0.10)] p-7 sm:p-9">
           <div className="flex flex-col gap-5">
             {/* Official PLN Indonesia Power Logo */}
             {logoSrc && (
@@ -101,30 +92,33 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                 <img
                   src={logoSrc}
                   alt={logoAlt}
-                  className="h-10 sm:h-11 w-auto object-contain"
+                  className="h-9 sm:h-10 w-auto object-contain"
                 />
               </div>
             )}
 
-            <div>
-              <h1 className="animate-element animate-delay-100 text-3xl sm:text-4xl font-bold leading-tight tracking-tight text-slate-900">
-                {title}
-              </h1>
-              <p className="animate-element animate-delay-200 text-slate-500 text-sm mt-2 leading-relaxed">
+            <div className="pt-1">
+              <div className="animate-element animate-delay-100 flex items-center gap-2.5">
+                <span className="inline-block w-1.5 h-8 rounded-full bg-[#FFD100]" />
+                <h1 className="text-3xl font-extrabold leading-none tracking-tight text-[#00529B]">
+                  {title}
+                </h1>
+              </div>
+              <p className="animate-element animate-delay-200 text-slate-500 text-sm mt-2.5 leading-relaxed">
                 {description}
               </p>
             </div>
 
             {error && (
-              <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2.5 font-medium animate-fade-in">
-                <div className="w-2 h-2 rounded-full bg-red-500 flex-shrink-0 animate-ping" />
+              <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2.5 font-medium animate-fade-in">
+                <div className="w-2 h-2 rounded-full bg-red-500 flex-shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
             {infoMessage && (
-              <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-pln-blue-800 text-xs flex items-start gap-2.5 font-medium animate-fade-in">
-                <ShieldCheck className="w-4 h-4 text-pln-blue flex-shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-[#00529B] text-xs flex items-start gap-2.5 font-medium animate-fade-in">
+                <ShieldCheck className="w-4 h-4 text-[#0066B3] flex-shrink-0 mt-0.5" />
                 <span>{infoMessage}</span>
               </div>
             )}
@@ -133,13 +127,13 @@ export const SignInPage: React.FC<SignInPageProps> = ({
               <div className="animate-element animate-delay-300">
                 <label
                   htmlFor="usernameOrEmail"
-                  className="block text-xs font-semibold text-slate-600 mb-1.5 ml-1"
+                  className="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
                   Email / Username
                 </label>
                 <GlassInputWrapper>
                   <div className="relative flex items-center">
-                    <User className="w-4 h-4 text-slate-400 absolute left-4 pointer-events-none" />
+                    <User className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
                     <input
                       id="usernameOrEmail"
                       name="email"
@@ -147,8 +141,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                       autoComplete="username"
                       value={emailValue}
                       onChange={(e) => onEmailChange?.(e.target.value)}
-                      placeholder="admin@pln.co.id atau pegawai@pln.co.id"
-                      className="w-full bg-transparent text-sm text-slate-800 placeholder:text-slate-400 py-3.5 pl-11 pr-4 rounded-2xl focus:outline-none"
+                      className="w-full bg-transparent text-sm text-slate-800 py-3 pl-10 pr-4 rounded-xl focus:outline-none"
                       required
                     />
                   </div>
@@ -158,13 +151,13 @@ export const SignInPage: React.FC<SignInPageProps> = ({
               <div className="animate-element animate-delay-400">
                 <label
                   htmlFor="password"
-                  className="block text-xs font-semibold text-slate-600 mb-1.5 ml-1"
+                  className="block text-xs font-semibold text-slate-700 mb-1.5"
                 >
                   Kata Sandi
                 </label>
                 <GlassInputWrapper>
                   <div className="relative flex items-center">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-4 pointer-events-none" />
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
                     <input
                       id="password"
                       name="password"
@@ -172,20 +165,19 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                       autoComplete="current-password"
                       value={passwordValue}
                       onChange={(e) => onPasswordChange?.(e.target.value)}
-                      placeholder="Masukkan kata sandi akun Anda"
-                      className="w-full bg-transparent text-sm text-slate-800 placeholder:text-slate-400 py-3.5 pl-11 pr-12 rounded-2xl focus:outline-none"
+                      className="w-full bg-transparent text-sm text-slate-800 py-3 pl-10 pr-11 rounded-xl focus:outline-none"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-                      className="absolute inset-y-0 right-3.5 flex items-center text-slate-400 hover:text-pln-blue transition-colors cursor-pointer"
+                      className="absolute inset-y-0 right-3.5 flex items-center text-slate-400 hover:text-[#0066B3] transition-colors cursor-pointer"
                     >
                       {showPassword ? (
-                        <EyeOff className="w-5 h-5 pointer-events-none" />
+                        <EyeOff className="w-4 h-4 pointer-events-none" />
                       ) : (
-                        <Eye className="w-5 h-5 pointer-events-none" />
+                        <Eye className="w-4 h-4 pointer-events-none" />
                       )}
                     </button>
                   </div>
@@ -193,7 +185,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
               </div>
 
               <div className="animate-element animate-delay-500 flex items-center justify-between text-xs pt-0.5">
-                <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     name="rememberMe"
@@ -207,7 +199,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                   <button
                     type="button"
                     onClick={onResetPassword}
-                    className="text-pln-blue hover:text-pln-blue-700 font-semibold hover:underline transition-colors cursor-pointer"
+                    className="text-[#0066B3] hover:text-[#004A84] font-semibold hover:underline transition-colors cursor-pointer"
                   >
                     Lupa kata sandi?
                   </button>
@@ -217,7 +209,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="animate-element animate-delay-600 w-full rounded-2xl bg-gradient-to-r from-pln-blue via-pln-blue-600 to-pln-teal py-3.5 px-5 font-bold text-sm text-white hover:from-pln-blue-700 hover:to-pln-teal-600 shadow-lg shadow-pln-blue/25 active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                className="animate-element animate-delay-600 w-full rounded-xl bg-[#0066B3] hover:bg-[#00529B] py-3.5 px-5 font-bold text-sm text-white shadow-sm active:scale-[0.99] transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isLoading ? (
                   <>
@@ -226,7 +218,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({
                   </>
                 ) : (
                   <>
-                    <span>Masuk ke Sistem</span>
+                    <span>Masuk</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
@@ -238,30 +230,14 @@ export const SignInPage: React.FC<SignInPageProps> = ({
 
       {/* Right column: clean full-bleed PLN Keramasan hero photo */}
       {heroImageSrc && (
-        <section className="hidden md:block flex-1 relative p-4 min-h-[100dvh]">
-          <div className="animate-slide-right animate-delay-300 absolute inset-4 rounded-3xl overflow-hidden shadow-2xl shadow-slate-900/15 border border-slate-200/70">
+        <section className="hidden md:block flex-1 relative p-4 min-h-[100dvh] z-10">
+          <div className="animate-slide-right animate-delay-300 absolute inset-4 rounded-2xl overflow-hidden shadow-lg border border-slate-200">
             <img
               src={heroImageSrc}
               alt="PLN Indonesia Power UBP Keramasan"
               className="w-full h-full object-cover object-center"
             />
           </div>
-
-          {testimonials.length > 0 && (
-            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-4 px-8 w-full justify-center z-10">
-              <TestimonialCard testimonial={testimonials[0]} delay="animate-delay-1000" />
-              {testimonials[1] && (
-                <div className="hidden xl:flex">
-                  <TestimonialCard testimonial={testimonials[1]} delay="animate-delay-1200" />
-                </div>
-              )}
-              {testimonials[2] && (
-                <div className="hidden 2xl:flex">
-                  <TestimonialCard testimonial={testimonials[2]} delay="animate-delay-1400" />
-                </div>
-              )}
-            </div>
-          )}
         </section>
       )}
     </div>

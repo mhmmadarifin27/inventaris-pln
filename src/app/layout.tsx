@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'SIMPAN PLN — Sistem Informasi Manajemen Persediaan PT PLN (Persero)',
-  description: 'SIMPAN PLN (Sistem Informasi Manajemen Persediaan PT PLN (Persero)). Kelola inventaris material & ATK, transaksi masuk/keluar, kartu kendali, dan laporan persediaan bulanan.',
-  keywords: ['PLN', 'PT PLN (Persero)', 'persediaan', 'gudang material', 'SIMPAN PLN', 'inventaris PLN'],
+  title: 'SIGUDA — Sistem Informasi Gudang PLN Indonesia Power UBP Keramasan',
+  description: 'SIGUDA (Sistem Informasi Gudang) PT PLN Indonesia Power UBP Keramasan. Kelola inventaris material & ATK, transaksi masuk/keluar, kartu kendali, dan laporan persediaan.',
+  keywords: ['SIGUDA', 'PLN Indonesia Power', 'UBP Keramasan', 'persediaan', 'gudang material', 'inventaris PLN'],
 };
 
 export default function RootLayout({

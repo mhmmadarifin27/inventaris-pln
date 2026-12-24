@@ -110,10 +110,10 @@ export default function LoginPage() {
     <SignInPage
       title={
         <span>
-          Selamat <span className="text-pln-blue">Datang</span>
+          <span className="text-pln-blue">SIGUDA</span>
         </span>
       }
-      description="Masuk untuk mengelola persediaan material, permintaan barang, dan laporan gudang PLN Indonesia Power Keramasan."
+      description="Sistem Informasi Gudang · PLN Indonesia Power UBP Keramasan"
       logoSrc="/images/pln/logo-pln-ip.png"
       logoAlt="PLN Indonesia Power"
       heroImageSrc="/images/pln/keramasan-3.png"
