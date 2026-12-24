@@ -44,55 +44,42 @@ export default function UsersPage() {
     password: '',
   });
 
-  // Load users from localStorage or fallback to mockUsers
-  useEffect(() => {
-    setTimList(getStoredTimList());
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Load users from Supabase API (/api/users)
+  const fetchUsersFromSupabase = async () => {
+    try {
+      const res = await fetch('/api/users', { cache: 'no-store' });
+      const json = await res.json();
+      if (res.ok && Array.isArray(json.data)) {
+        setUsers(json.data);
+        localStorage.setItem('sipersedia_users_list', JSON.stringify(json.data));
+        setIsLoaded(true);
+        return;
+      }
+    } catch (e) {
+      console.error('Gagal memuat daftar user dari Supabase:', e);
+    }
+
+    // Fallback offline jika jaringan bermasalah
     const saved = localStorage.getItem('sipersedia_users_list');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const dummyNames = ['Ahmad Fauzi', 'Siti Nurhaliza', 'Budi Santoso', 'Dewi Lestari', 'Riko Pratama', 'Maya Anggraini', 'Hendra Wijaya', 'Putri Rahayu'];
-          const hasDummy = parsed.some((u: UserType) => dummyNames.includes(u.name));
-
-          if (hasDummy) {
-            let cleaned = parsed.filter((u: UserType) => !dummyNames.includes(u.name));
-            const adminIdx = cleaned.findIndex((u: UserType) => u.role === 'admin');
-            if (adminIdx !== -1) {
-              cleaned[adminIdx] = {
-                ...cleaned[adminIdx],
-                name: 'Admin Gudang PLN',
-                email: 'admin@pln.co.id',
-                nip: cleaned[adminIdx].nip || '19920510 201801 1 002',
-              };
-            }
-            const userIdx = cleaned.findIndex((u: UserType) => u.role === 'user');
-            if (userIdx !== -1) {
-              cleaned[userIdx] = {
-                ...cleaned[userIdx],
-                name: 'Pegawai PLN',
-                email: 'pegawai@pln.co.id',
-                bidang: '',
-                nip: cleaned[userIdx].nip || '19950512 202001 1 001',
-              };
-            }
-            setUsers(cleaned);
-            localStorage.setItem('sipersedia_users_list', JSON.stringify(cleaned));
-            setIsLoaded(true);
-            return;
-          }
-
           setUsers(parsed);
           setIsLoaded(true);
           return;
         }
-      } catch (e) {
-        console.error(e);
-      }
+      } catch {}
     }
     setUsers(mockUsers);
-    localStorage.setItem('sipersedia_users_list', JSON.stringify(mockUsers));
     setIsLoaded(true);
+  };
+
+  useEffect(() => {
+    setTimList(getStoredTimList());
+    fetchUsersFromSupabase();
   }, []);
 
   const saveUsersList = (newUsers: UserType[]) => {
@@ -153,8 +140,8 @@ export default function UsersPage() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  // Save User (Create or Update)
-  const handleSaveUser = (e: React.FormEvent) => {
+  // Save User (Create or Update via Supabase Auth + profiles)
+  const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) {
       setNotification({ type: 'error', message: 'Nama lengkap wajib diisi!' });
@@ -164,135 +151,182 @@ export default function UsersPage() {
       setNotification({ type: 'error', message: 'Email kedinasan wajib diisi!' });
       return;
     }
+    if (!editUser && formData.password.trim().length > 0 && formData.password.trim().length < 6) {
+      setNotification({ type: 'error', message: 'Kata sandi minimal 6 karakter!' });
+      return;
+    }
 
-    if (editUser) {
-      // UPDATE USER
-      const updatedList = users.map(u => {
-        if (u.id === editUser.id) {
-          return {
-            ...u,
+    setIsSaving(true);
+    try {
+      if (editUser) {
+        const res = await fetch('/api/users', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: editUser.id,
             name: formData.name.trim(),
             nip: formData.nip.trim(),
-            email: formData.email.trim(),
+            email: formData.email.trim().toLowerCase(),
             role: formData.role,
             bidang: formData.bidang,
             is_active: formData.is_active,
             avatar_url: formData.avatar_url,
-          };
+            ...(formData.password.trim() ? { password: formData.password.trim() } : {}),
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setNotification({ type: 'error', message: json.error || 'Gagal memperbarui pengguna di Supabase.' });
+          return;
         }
-        return u;
-      });
 
-      saveUsersList(updatedList);
+        await fetchUsersFromSupabase();
 
-      // Sinkronisasi jika yang diedit adalah akun yang sedang login saat ini
-      const currentStored = localStorage.getItem('sipersedia_user');
-      if (currentStored) {
-        try {
-          const cu = JSON.parse(currentStored);
-          if (cu.id === editUser.id) {
-            const updatedCurrent = {
-              ...cu,
-              name: formData.name.trim(),
-              nip: formData.nip.trim(),
-              email: formData.email.trim(),
-              role: formData.role,
-              bidang: formData.bidang,
-              avatar_url: formData.avatar_url,
-            };
-            localStorage.setItem('sipersedia_user', JSON.stringify(updatedCurrent));
-            window.dispatchEvent(new CustomEvent('profileUpdated', { detail: updatedCurrent }));
-            window.dispatchEvent(new Event('storage'));
-          }
-        } catch {}
+        // Sinkronisasi jika yang diedit adalah akun yang sedang login saat ini
+        const currentStored = localStorage.getItem('sipersedia_user');
+        if (currentStored) {
+          try {
+            const cu = JSON.parse(currentStored);
+            if (cu.id === editUser.id) {
+              const updatedCurrent = {
+                ...cu,
+                name: formData.name.trim(),
+                nip: formData.nip.trim(),
+                email: formData.email.trim().toLowerCase(),
+                role: formData.role,
+                bidang: formData.bidang,
+                avatar_url: formData.avatar_url,
+              };
+              localStorage.setItem('sipersedia_user', JSON.stringify(updatedCurrent));
+              window.dispatchEvent(new CustomEvent('profileUpdated', { detail: updatedCurrent }));
+              window.dispatchEvent(new Event('storage'));
+            }
+          } catch {}
+        }
+
+        setNotification({
+          type: 'success',
+          message: `Data pengguna "${formData.name.trim()}" (${formData.role === 'admin' ? 'Administrator' : 'Pegawai'}) berhasil diperbarui di Supabase!`,
+        });
+      } else {
+        const res = await fetch('/api/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: formData.name.trim(),
+            nip: formData.nip.trim(),
+            email: formData.email.trim().toLowerCase(),
+            role: formData.role,
+            bidang: formData.bidang,
+            is_active: formData.is_active,
+            avatar_url: formData.avatar_url,
+            password: formData.password.trim() || 'pln123',
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setNotification({ type: 'error', message: json.error || 'Gagal mendaftarkan akun ke Supabase.' });
+          return;
+        }
+
+        await fetchUsersFromSupabase();
+        const usedPass = formData.password.trim() ? '(sesuai sandi input)' : '(sandi default: pln123)';
+        setNotification({
+          type: 'success',
+          message: `Akun "${formData.name.trim()}" berhasil didaftarkan ke Supabase Auth ${usedPass}!`,
+        });
       }
 
-      setNotification({
-        type: 'success',
-        message: `Data pengguna "${formData.name.trim()}" dengan role [${formData.role === 'admin' ? 'Administrator' : 'Pegawai'}] berhasil diperbarui!`,
-      });
-    } else {
-      // CREATE NEW USER
-      const newUser: UserType = {
-        id: `usr-${Date.now()}`,
-        name: formData.name.trim(),
-        nip: formData.nip.trim() || `199${Math.floor(100000000000000 + Math.random() * 900000000000000)}`,
-        email: formData.email.trim(),
-        role: formData.role,
-        bidang: formData.bidang,
-        avatar_url: formData.avatar_url,
-        is_active: formData.is_active,
-        created_at: new Date().toISOString().split('T')[0],
-      };
-
-      saveUsersList([newUser, ...users]);
-      setNotification({
-        type: 'success',
-        message: `Pengguna baru "${newUser.name}" dengan role [${newUser.role === 'admin' ? 'Administrator' : 'Pegawai'}] berhasil ditambahkan!`,
-      });
+      setShowModal(false);
+      setTimeout(() => setNotification(null), 5000);
+    } catch (err: any) {
+      setNotification({ type: 'error', message: err?.message || 'Terjadi kesalahan jaringan.' });
+    } finally {
+      setIsSaving(false);
     }
-
-    setShowModal(false);
-    setTimeout(() => setNotification(null), 5000);
   };
 
-  // Quick Toggle Active
-  const handleToggleActive = (user: UserType) => {
-    const updatedList = users.map(u => {
-      if (u.id === user.id) {
-        return { ...u, is_active: !u.is_active };
+  // Quick Toggle Active via Supabase
+  const handleToggleActive = async (user: UserType) => {
+    const nextActive = !user.is_active;
+    try {
+      const res = await fetch('/api/users', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: user.id, is_active: nextActive }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setNotification({ type: 'error', message: json.error || 'Gagal mengubah status pengguna.' });
+        return;
       }
-      return u;
-    });
-    saveUsersList(updatedList);
-    setNotification({
-      type: 'success',
-      message: `Status pengguna ${user.name} diubah menjadi ${!user.is_active ? 'Aktif' : 'Nonaktif'}.`,
-    });
-    setTimeout(() => setNotification(null), 3000);
+      saveUsersList(users.map(u => (u.id === user.id ? { ...u, is_active: nextActive } : u)));
+      setNotification({
+        type: 'success',
+        message: `Status pengguna ${user.name} diubah menjadi ${nextActive ? 'Aktif' : 'Nonaktif'} di Supabase.`,
+      });
+      setTimeout(() => setNotification(null), 3000);
+    } catch {
+      setNotification({ type: 'error', message: 'Gagal terhubung ke server Supabase.' });
+    }
   };
 
-  // Delete User
-  const confirmDelete = () => {
+  // Delete User via Supabase Auth
+  const confirmDelete = async () => {
     if (!deleteCandidate) return;
-    const updatedList = users.filter(u => u.id !== deleteCandidate.id);
-    saveUsersList(updatedList);
-    setNotification({
-      type: 'success',
-      message: `Pengguna "${deleteCandidate.name}" berhasil dihapus dari sistem.`,
-    });
-    setDeleteCandidate(null);
-    setTimeout(() => setNotification(null), 4000);
+    try {
+      const res = await fetch(`/api/users?id=${encodeURIComponent(deleteCandidate.id)}`, {
+        method: 'DELETE',
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setNotification({ type: 'error', message: json.error || 'Gagal menghapus pengguna dari Supabase.' });
+        return;
+      }
+      saveUsersList(users.filter(u => u.id !== deleteCandidate.id));
+      setNotification({
+        type: 'success',
+        message: `Pengguna "${deleteCandidate.name}" berhasil dihapus dari Supabase Auth.`,
+      });
+      setDeleteCandidate(null);
+      setTimeout(() => setNotification(null), 4000);
+    } catch {
+      setNotification({ type: 'error', message: 'Gagal terhubung ke server Supabase.' });
+    }
   };
 
-  // Reset Password User
-  const handleResetPassword = (e: React.FormEvent) => {
+  // Reset Password User via Supabase Auth
+  const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resetCandidate) return;
     if (newPassword.length < 6) {
       setNotification({ type: 'error', message: 'Kata sandi baru minimal 6 karakter!' });
       return;
     }
-    const existingPass = localStorage.getItem('sipersedia_passwords');
-    const passObj = existingPass ? JSON.parse(existingPass) : {};
-    if (resetCandidate.email) {
-      const em = resetCandidate.email.toLowerCase();
-      passObj[em] = newPassword;
-      if (em === 'pegawai@pln.co.id') passObj['pegawai'] = newPassword;
-      if (em === 'pegawai@pln.co.id') passObj['user'] = newPassword;
-      if (em === 'admin@pln.co.id') passObj['admin'] = newPassword;
-      if (em === 'admin@pln.co.id') passObj['gudang'] = newPassword;
-    }
-    localStorage.setItem('sipersedia_passwords', JSON.stringify(passObj));
 
-    setNotification({
-      type: 'success',
-      message: `Kata sandi untuk pengguna "${resetCandidate.name}" (${resetCandidate.email}) berhasil diperbarui!`,
-    });
-    setShowResetModal(false);
-    setResetCandidate(null);
-    setNewPassword('');
-    setTimeout(() => setNotification(null), 4500);
+    try {
+      const res = await fetch('/api/users', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: resetCandidate.id, password: newPassword }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setNotification({ type: 'error', message: json.error || 'Gagal mengatur ulang kata sandi di Supabase.' });
+        return;
+      }
+
+      setNotification({
+        type: 'success',
+        message: `Kata sandi Supabase untuk "${resetCandidate.name}" (${resetCandidate.email}) berhasil diperbarui!`,
+      });
+      setShowResetModal(false);
+      setResetCandidate(null);
+      setNewPassword('');
+      setTimeout(() => setNotification(null), 4500);
+    } catch {
+      setNotification({ type: 'error', message: 'Gagal terhubung ke server Supabase.' });
+    }
   };
 
   // Filtered list

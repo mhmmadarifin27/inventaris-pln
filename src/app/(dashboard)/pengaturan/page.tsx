@@ -293,27 +293,35 @@ function PengaturanContent() {
     }
 
     try {
+      // Verifikasi password lama ke Supabase Auth terlebih dahulu
+      const currentEmail = userProfile.email?.trim().toLowerCase();
+      if (!currentEmail) {
+        notify('error', 'Email akun tidak ditemukan. Silakan login ulang.');
+        return;
+      }
+
+      const { error: verifyErr } = await supabase.auth.signInWithPassword({
+        email: currentEmail,
+        password: passwordForm.oldPassword,
+      });
+
+      if (verifyErr) {
+        notify('error', 'Password saat ini tidak sesuai!');
+        return;
+      }
+
       const { error: sbErr } = await supabase.auth.updateUser({
         password: passwordForm.newPassword,
       });
 
       if (sbErr) {
-        console.warn('[Supabase Auth]: Update password via user session:', sbErr.message);
-      }
-
-      const currentEmail = userProfile.email?.toLowerCase();
-      if (currentEmail) {
-        const stored = localStorage.getItem('sipersedia_passwords');
-        const passMap = stored ? JSON.parse(stored) : {};
-        passMap[currentEmail] = passwordForm.newPassword;
-        if (currentEmail === 'pegawai@pln.co.id') passMap['pegawai'] = passwordForm.newPassword;
-        if (currentEmail === 'admin@pln.co.id') passMap['admin'] = passwordForm.newPassword;
-        localStorage.setItem('sipersedia_passwords', JSON.stringify(passMap));
+        notify('error', sbErr.message || 'Gagal memperbarui password di Supabase Auth.');
+        return;
       }
 
       setShowPasswordModal(false);
       setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
-      notify('success', 'Password akun berhasil diperbarui secara aman!');
+      notify('success', 'Password akun berhasil diperbarui di Supabase Auth!');
     } catch (err: any) {
       notify('error', err?.message || 'Gagal mengubah password!');
     }

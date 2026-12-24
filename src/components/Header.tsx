@@ -18,6 +18,7 @@ import {
   Camera,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { supabase } from '@/lib/supabase';
 import { useInstansiConfig } from '@/lib/use-instansi-config';
 
 interface HeaderProps {
@@ -85,12 +86,16 @@ export default function Header({
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+    } catch {}
     localStorage.removeItem('sipersedia_user');
+    sessionStorage.removeItem('sipersedia_session_only');
     router.push('/login');
   };
 
-  const handleSaveModalProfile = (e: React.FormEvent) => {
+  const handleSaveModalProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     const stored = localStorage.getItem('sipersedia_user');
     let u: any = {};
@@ -108,6 +113,22 @@ export default function Header({
       bidang: editForm.bidang.trim(),
       avatar_url: editForm.avatar_url || null,
     };
+
+    if (u.id) {
+      try {
+        await fetch('/api/users', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: u.id,
+            name: updated.name,
+            nip: updated.nip,
+            bidang: updated.bidang,
+            avatar_url: updated.avatar_url,
+          }),
+        });
+      } catch {}
+    }
 
     localStorage.setItem('sipersedia_user', JSON.stringify(updated));
     window.dispatchEvent(new CustomEvent('profileUpdated', { detail: updated }));
