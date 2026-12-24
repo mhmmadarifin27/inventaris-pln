@@ -7,7 +7,9 @@
 # testing
 /coverage
 
-# next.js
+# nuxt / next build outputs
+/.nuxt/
+/.output/
 /.next/
 /out/
 
