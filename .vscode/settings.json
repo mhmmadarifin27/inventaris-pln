@@ -1,5 +1,5 @@
 {
-  "window.title": "Gudang Persediaan — SIMPAN PLN",
+  "window.title": "SIGUDA — PLN Indonesia Power UBP Keramasan",
   "files.exclude": {
     "**/.git": true,
     "**/.svn": true,
@@ -7,6 +7,8 @@
     "**/CVS": true,
     "**/.DS_Store": true,
     "**/Thumbs.db": true,
+    "**/.nuxt": true,
+    "**/.output": true,
     "**/.next": true,
     "**/.vercel": true,
     "**/.agents": true,

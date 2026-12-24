@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Rounded square PLN Blue badge -->
+  <rect width="64" height="64" rx="16" fill="#0066B3" />
+  <!-- Subtle top highlight -->
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="2" />
+  <!-- Minimalist isometric warehouse cube -->
+  <path d="M32 13L50 23V43L32 53L14 43V23L32 13Z" fill="#004A84" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round" />
+  <path d="M14 23L32 33L50 23" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2" stroke-linejoin="round" />
+  <path d="M32 33V53" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2" />
+  <!-- Crisp PLN Yellow lightning bolt -->
+  <path d="M34.5 19L24 34H31.5L29.5 46L40 31H32.5L34.5 19Z" fill="#FFD100" />
+</svg>
