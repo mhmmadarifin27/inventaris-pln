@@ -161,7 +161,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onClickOutside))
   />
 
   <aside
-    class="fixed top-0 left-0 h-full z-50 bg-gradient-to-b from-white via-[#F9FCFF] to-[#EFF6FC] border-r border-slate-200/90 shadow-[4px_0_24px_-12px_rgba(0,43,91,0.10)] transition-all duration-200 flex flex-col select-none no-print"
+    class="fixed top-0 left-0 h-full z-50 bg-gradient-to-b from-white via-[#F9FCFF] to-[#EFF6FC] shadow-[4px_0_24px_-12px_rgba(0,43,91,0.10)] transition-all duration-200 flex flex-col select-none no-print"
     :class="[
       props.collapsed ? 'w-[74px]' : 'w-[258px]',
       props.mobileOpen
@@ -225,7 +225,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onClickOutside))
     </div>
 
     <!-- Navigation -->
-    <nav class="flex-1 min-h-0 overflow-y-auto py-3 px-2.5 space-y-1">
+    <nav class="flex-1 min-h-0 overflow-y-auto py-3 px-2.5 space-y-1 border-r border-slate-200/90">
       <!-- Collapsed icon-only mode -->
       <template v-if="props.collapsed">
         <NuxtLink
@@ -365,7 +365,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onClickOutside))
     </nav>
 
     <!-- Bottom User Account Card with Drop-Up Menu -->
-    <div ref="profileRef" class="p-2.5 border-t border-slate-200/80 bg-white/70 flex-shrink-0 relative">
+    <div ref="profileRef" class="p-2.5 border-t border-r border-slate-200/80 bg-white/70 flex-shrink-0 relative">
       <div
         v-if="profileMenuOpen"
         class="absolute z-[60] bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden"
