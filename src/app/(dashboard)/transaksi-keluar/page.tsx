@@ -11,6 +11,7 @@ import type { TransaksiKeluar, Barang, JenisPengeluaran } from '@/types';
 import { cn, formatDateShort, formatDate, formatTanggalTandaTangan } from '@/lib/utils';
 import KopSurat from '@/components/KopSurat';
 import SearchableSelect from '@/components/SearchableSelect';
+import { useInstansiConfig } from '@/lib/use-instansi-config';
 import {
   fetchAndSyncTransaksiKeluar,
   pushTransaksiKeluar,
@@ -26,6 +27,7 @@ interface FormItem {
 }
 
 export default function TransaksiKeluarPage() {
+  const instansi = useInstansiConfig();
   const [showModal, setShowModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterTim, setFilterTim] = useState<string>('all');
@@ -54,15 +56,15 @@ export default function TransaksiKeluarPage() {
         try {
           const u = JSON.parse(stored);
           const list = getStoredTimList();
-          if (u.bidang && u.bidang !== 'Tim Statistik Sosial') {
+          if (u.bidang) {
             const m = list.find(t => t.id === u.bidang || t.nama_tim === u.bidang);
             if (m) return m.id;
           }
-          return list[0]?.id || 'tim-umum';
-        } catch {}
+          return list[0]?.id || 'keuangan-umum';
+        } catch { }
       }
     }
-    return 'tim-umum';
+    return 'keuangan-umum';
   });
   const [formJenisPengeluaran, setFormJenisPengeluaran] = useState<JenisPengeluaran>('habis_pakai');
   const [barangList, setBarangList] = useState<Barang[]>(() => {
@@ -72,7 +74,7 @@ export default function TransaksiKeluarPage() {
         try {
           const parsed = JSON.parse(stored);
           if (Array.isArray(parsed)) return parsed;
-        } catch {}
+        } catch { }
       }
     }
     return mockBarang;
@@ -176,15 +178,15 @@ export default function TransaksiKeluarPage() {
         const targetId = Number(bId);
         const bObj = mockBarang.find(b => b.id === targetId);
         const currentTimList = getStoredTimList();
-        let defaultTim = currentTimList[0]?.id || 'tim-umum';
+        let defaultTim = currentTimList[0]?.id || 'keuangan-umum';
         if (stored) {
           try {
             const u = JSON.parse(stored);
-            if (u.bidang && u.bidang !== 'Tim Statistik Sosial') {
+            if (u.bidang) {
               const m = currentTimList.find(t => t.id === u.bidang || t.nama_tim === u.bidang);
               if (m) defaultTim = m.id;
             }
-          } catch {}
+          } catch { }
         }
         setEditItem(null);
         setSelectedTim(defaultTim);
@@ -209,8 +211,8 @@ export default function TransaksiKeluarPage() {
 
   const filtered = transaksiList.filter(t => {
     const matchSearch = t.no_dokumen.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                        t.nama_tim.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                        t.items.some(item => item.barang?.nama_barang.toLowerCase().includes(searchQuery.toLowerCase()));
+      t.nama_tim.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      t.items.some(item => item.barang?.nama_barang.toLowerCase().includes(searchQuery.toLowerCase()));
     const matchTim = filterTim === 'all' || t.tim_pemohon === filterTim;
     const matchBarang = filterBarang === 'all' || t.items.some(item => item.id_barang === Number(filterBarang));
     return matchSearch && matchTim && matchBarang;
@@ -220,18 +222,18 @@ export default function TransaksiKeluarPage() {
     setEditItem(null);
     // Link ke tim/bidang pegawai saat ini jika ada
     const stored = localStorage.getItem('sipersedia_user');
-    let defaultTim = timList[0]?.id || 'tim-umum';
+    let defaultTim = timList[0]?.id || 'keuangan-umum';
     if (stored) {
       try {
         const u = JSON.parse(stored);
-        if (u.bidang && u.bidang !== 'Tim Statistik Sosial') {
-          const match = timList.find(t => 
+        if (u.bidang) {
+          const match = timList.find(t =>
             t.nama_tim.toLowerCase().includes(u.bidang.toLowerCase()) ||
             t.id === u.bidang
           );
           if (match) defaultTim = match.id;
         }
-      } catch {}
+      } catch { }
     }
     setSelectedTim(defaultTim);
     setFormJenisPengeluaran('habis_pakai');
@@ -385,7 +387,7 @@ export default function TransaksiKeluarPage() {
       if (Array.isArray(storedList)) {
         storedList.forEach((t: any) => { if (t?.no_dokumen && String(t.id) !== String(editDocTarget.id)) knownDocs.add(t.no_dokumen); });
       }
-    } catch {}
+    } catch { }
     if (knownDocs.has(noBaru)) {
       setNotification({
         type: 'error',
@@ -557,7 +559,7 @@ export default function TransaksiKeluarPage() {
             parsed.forEach((t: any) => { if (t?.no_dokumen) existingDocs.add(t.no_dokumen); });
           }
         }
-      } catch {}
+      } catch { }
     }
 
     let maxSeq = 0;
@@ -621,12 +623,12 @@ export default function TransaksiKeluarPage() {
     });
 
     const stored = localStorage.getItem('sipersedia_user');
-    let currentUserName = 'Pegawai BPS';
+    let currentUserName = 'Pegawai PLN';
     if (stored) {
       try {
         const u = JSON.parse(stored);
         if (u.name) currentUserName = u.name;
-      } catch {}
+      } catch { }
     }
 
     const newTrx: TransaksiKeluar = {
@@ -675,496 +677,496 @@ export default function TransaksiKeluarPage() {
       <div className="print:hidden space-y-6">
         {/* Header — Dinamis sesuai Role Admin vs User */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-dark-800">
-            {isUser ? 'Permintaan Barang (SPB)' : 'Pengeluaran / Verifikasi Permintaan'}
-          </h1>
-          <p className="text-sm text-dark-400 mt-1">
-            {isUser
-              ? 'Ajukan permohonan ATK/cetakan dan cetak Surat Permintaan Barang untuk pengambilan'
-              : 'Verifikasi dan persetujuan pengeluaran barang dari gudang atas permintaan pegawai'}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {isUser && (
-            <button
-              onClick={handleCreateNew}
-              className="btn-primary"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Buat Surat Permintaan</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Notification Banner */}
-      {notification && (
-        <div className={cn(
-          "flex items-center justify-between p-3.5 rounded-xl text-sm animate-fade-in shadow-xs border",
-          notification.type === 'error'
-            ? "bg-rose-50 border-rose-200 text-rose-800"
-            : "bg-emerald-50 border-emerald-200 text-emerald-800"
-        )}>
+          <div>
+            <h1 className="text-2xl font-bold text-dark-800">
+              {isUser ? 'Permintaan Barang (SPB)' : 'Pengeluaran / Verifikasi Permintaan'}
+            </h1>
+            <p className="text-sm text-dark-400 mt-1">
+              {isUser
+                ? 'Ajukan permohonan ATK/cetakan dan cetak Surat Permintaan Barang untuk pengambilan'
+                : 'Verifikasi dan persetujuan pengeluaran barang dari gudang atas permintaan pegawai'}
+            </p>
+          </div>
           <div className="flex items-center gap-2">
-            {notification.type === 'error' ? (
-              <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-            )}
-            <span className="font-medium">{notification.message}</span>
-          </div>
-          <button
-            onClick={() => setNotification(null)}
-            className={cn(
-              "p-1 rounded-lg transition-colors",
-              notification.type === 'error'
-                ? "text-rose-600 hover:text-rose-800 hover:bg-rose-100"
-                : "text-emerald-600 hover:text-emerald-800 hover:bg-emerald-100"
-            )}
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-
-      {/* Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="card p-4 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-bps-orange-50 flex items-center justify-center">
-            <FileText className="w-5 h-5 text-bps-orange" />
-          </div>
-          <div>
-            <p className="text-xl font-bold text-dark-800">{transaksiList.length}</p>
-            <p className="text-xs text-dark-400">
-              {isUser ? 'Total Surat Permintaan' : 'Total Dokumen Pengeluaran'}
-            </p>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-bps-blue-50 flex items-center justify-center">
-            <ArrowUpFromLine className="w-5 h-5 text-bps-blue" />
-          </div>
-          <div>
-            <p className="text-xl font-bold text-dark-800">
-              {transaksiList.reduce((sum, t) => sum + t.items.reduce((s, i) => s + i.jumlah, 0), 0)}
-            </p>
-            <p className="text-xs text-dark-400">
-              {isUser ? 'Total Item Diminta' : 'Total Item Disalurkan'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Search & Filter Dropdown (Tim & Barang) */}
-      <div className="card p-4 flex flex-col md:flex-row items-center gap-3">
-        <div className="relative flex-1 w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-300" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="input pl-10 text-xs py-2 w-full"
-            placeholder="Cari nomor surat, tim pemohon, atau nama barang..."
-          />
-        </div>
-        <div className="flex items-center gap-2 w-full md:w-auto">
-          {/* Dropdown Filter Tim */}
-          <select
-            value={filterTim}
-            onChange={(e) => setFilterTim(e.target.value)}
-            className="input text-xs py-2 md:w-48 bg-white"
-          >
-            <option value="all">Semua Tim / Subbag</option>
-            {timList.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nama_tim}
-              </option>
-            ))}
-          </select>
-          {/* Dropdown Filter Barang */}
-          <select
-            value={filterBarang}
-            onChange={(e) => setFilterBarang(e.target.value)}
-            className="input text-xs py-2 md:w-56 bg-white"
-          >
-            <option value="all">Semua Barang Persediaan</option>
-            {barangList.map((b) => (
-              <option key={b.id} value={String(b.id)}>
-                {b.nama_barang}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="card">
-        <div className="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>No. Dokumen</th>
-                <th>Nama Barang</th>
-                <th>Satuan</th>
-                <th>Jumlah</th>
-                <th>Pemohon & Tim</th>
-                <th>Keperluan / Status</th>
-                <th className="text-center">Aksi / Verifikasi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((trx) => {
-                const status = trx.status || 'approved';
-                return (
-                <tr key={trx.id}>
-                  <td>
-                    <span className="font-mono text-xs text-bps-blue font-bold">
-                      {trx.no_dokumen}
-                    </span>
-                    <p className="text-[11px] text-dark-400 mt-0.5">{formatDateShort(trx.tanggal)}</p>
-                  </td>
-                  <td>
-                    <div className="space-y-1">
-                      {trx.items.map((item, idx) => (
-                        <p key={idx} className="font-semibold text-dark-800 text-sm">
-                          {item.barang?.nama_barang}
-                        </p>
-                      ))}
-                    </div>
-                  </td>
-                  <td>
-                    <div className="space-y-1">
-                      {trx.items.map((item, idx) => (
-                        <p key={idx} className="text-xs text-dark-500">
-                          {item.barang?.satuan?.nama_satuan}
-                        </p>
-                      ))}
-                    </div>
-                  </td>
-                  <td>
-                    <div className="space-y-1">
-                      {trx.items.map((item, idx) => (
-                        <p key={idx} className="text-xs font-bold text-dark-800">
-                          {item.jumlah}
-                        </p>
-                      ))}
-                    </div>
-                  </td>
-                  <td>
-                    <div>
-                      <p className="font-semibold text-dark-700 text-xs">{trx.nama_tim}</p>
-                      <p className="text-[10px] text-dark-400">PJ: {trx.penanggung_jawab}</p>
-                    </div>
-                  </td>
-                  <td>
-                    <div className="space-y-1.5">
-                      <div>
-                        {status === 'pending' && (
-                          <span className="inline-block px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">
-                            ⏳ Menunggu Persetujuan
-                          </span>
-                        )}
-                        {status === 'approved' && (
-                          <span className="inline-block px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-                            ✓ Disetujui
-                          </span>
-                        )}
-                        {status === 'rejected' && (
-                          <span className="inline-block px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-800 border border-rose-300">
-                            ✕ Ditolak
-                          </span>
-                        )}
-                      </div>
-                      {trx.items.map((item, idx) => (
-                        <p key={idx} className="text-xs text-dark-400">
-                          {item.keterangan || trx.keterangan || '-'}
-                        </p>
-                      ))}
-                    </div>
-                  </td>
-                  <td>
-                    <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                      {/* Aksi Verifikasi Admin jika status pending */}
-                      {!isUser && status === 'pending' && (
-                        <>
-                          <button
-                            onClick={() => handleApprove(trx)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition-colors"
-                            title="Setujui dan kurangi stok gudang"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Setujui</span>
-                          </button>
-                          <button
-                            onClick={() => handleReject(trx)}
-                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors shadow-xs"
-                            title="Tolak permintaan"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                            <span>Tolak</span>
-                          </button>
-                        </>
-                      )}
-
-                      {/* Tombol edit lengkap dokumen — HANYA untuk yang belum disetujui/ditolak */}
-                      {status === 'pending' && (
-                        <button
-                          onClick={() => handleOpenDocEdit(trx)}
-                          className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors shadow-xs"
-                          title="Edit dokumen: No. Dokumen, Barang, Satuan, Jumlah, Pemohon & Tim"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                          <span>Edit</span>
-                        </button>
-                      )}
-
-                      {/* Tombol Cetak Surat Permintaan Barang */}
-                      <button
-                        onClick={() => setShowPrintPreview(trx)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-bps-blue text-white hover:bg-bps-blue-600 shadow-sm transition-all"
-                        title="Cetak Formulir Permintaan Barang"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        <span>Cetak Surat</span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                );
-              })}
-              {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="text-center py-12">
-                    <FileText className="w-12 h-12 text-dark-200 mx-auto mb-3" />
-                    <p className="text-dark-700 font-semibold text-sm">Belum Ada Permintaan / Pengeluaran Barang</p>
-                    <p className="text-dark-400 text-xs mt-1 max-w-md mx-auto leading-relaxed">
-                      Data transaksi telah di-reset bersih. Silakan klik tombol <strong>&quot;{isUser ? 'Buat Permintaan Baru' : 'Catat Barang Keluar'}&quot;</strong> di atas untuk mencoba simulasi alur Surat Permintaan Barang (SPB).
-                    </p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Modal Buat / Edit Permintaan */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto animate-slide-in-up">
-            <div className="flex items-center justify-between p-5 border-b border-dark-100 sticky top-0 bg-white z-10">
-              <div>
-                <h2 className="text-lg font-bold text-dark-800">
-                  {editItem
-                    ? (isUser ? 'Edit Surat Permintaan Barang (SPB)' : 'Edit Dokumen Pengeluaran Barang')
-                    : (isUser ? 'Formulir Permintaan Barang (ATK)' : 'Pencatatan Pengeluaran Barang')}
-                </h2>
-                <p className="text-xs text-dark-400 mt-0.5">
-                  {editItem
-                    ? `Perbarui rincian untuk ${editItem.no_dokumen}`
-                    : (isUser ? 'Isi daftar barang yang dibutuhkan oleh Tim Kerja BPS' : 'Validasi pengeluaran fisik barang dari gudang')}
-                </p>
-              </div>
-              <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg text-dark-400 hover:bg-dark-50">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4">
-              <div className="space-y-3">
-                <div>
-                  <label className="input-label text-xs font-semibold text-dark-700">
-                    Tim Pemohon & Penanggung Jawab (PJ) <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={selectedTim}
-                    onChange={(e) => setSelectedTim(e.target.value)}
-                    className="input text-xs font-medium text-dark-800"
-                  >
-                    {timList.map(t => (
-                      <option key={t.id} value={t.id}>
-                        {t.nama_tim} — PJ: {formatNamaPJ(t.penanggung_jawab)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="input-label text-xs font-semibold text-dark-700">
-                      Tanggal Permintaan <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="date"
-                      className="input text-xs"
-                      value={tglPermintaan}
-                      onChange={(e) => setTglPermintaan(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label className="input-label text-xs font-semibold text-dark-700">
-                      Jenis Pengeluaran / Kondisi <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      value={formJenisPengeluaran}
-                      onChange={(e) => setFormJenisPengeluaran(e.target.value as JenisPengeluaran)}
-                      className="input text-xs font-medium text-dark-800"
-                    >
-                      <option value="habis_pakai">Barang Habis Pakai (Reguler)</option>
-                      <option value="rusak">Barang Rusak</option>
-                      <option value="usang">Barang Usang</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Info Card Penanggung Jawab Tim yang Dipilih */}
-                {(() => {
-                  const activeTim = timList.find(t => t.id === selectedTim) || timList[0] || TIM_PEMOHON_LIST[2];
-                  return (
-                    <div className="p-2.5 bg-bps-blue-50/70 rounded-xl border border-bps-blue/20 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs animate-fade-in">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-dark-500 font-medium">Penanggung Jawab:</span>
-                        <span className="font-bold text-dark-800">{formatNamaPJ(activeTim.penanggung_jawab)}</span>
-                      </div>
-                      <div className="text-dark-500 text-[11px]">
-                        NIP: <span className="font-mono font-semibold text-dark-700">{activeTim.nip_pj}</span>
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-
-              {/* Rincian Item Barang */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <label className="input-label mb-0">Rincian Barang yang Diminta</label>
-                  <button
-                    type="button"
-                    onClick={handleAddItemRow}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-bps-blue hover:text-bps-blue-700 bg-bps-blue-50 px-2.5 py-1 rounded-lg border border-bps-blue/20 transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Tambah Barang</span>
-                  </button>
-                </div>
-
-                <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
-                  {formItems.map((fItem, idx) => (
-                    <div key={idx} className="p-3 bg-dark-50/70 border border-dark-100 rounded-xl space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-dark-500 uppercase tracking-wide">
-                          Item #{idx + 1}
-                        </span>
-                        {formItems.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveItemRow(idx)}
-                            className="p-1 rounded-md text-red-500 hover:bg-red-50 transition-colors"
-                            title="Hapus baris barang ini"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-
-                      <div>
-                        <label className="input-label text-[11px] font-semibold text-dark-600 mb-1">
-                          Pilih Barang Persediaan <span className="text-red-500">*</span>
-                        </label>
-                        <SearchableSelect
-                          options={barangList.map(b => ({
-                            value: b.id,
-                            label: `[${b.kode_barang}] ${b.nama_barang}`,
-                            sub: `Sisa Stok: ${b.stok} ${b.satuan?.nama_satuan || 'Buah'}`,
-                          }))}
-                          value={fItem.id_barang}
-                          onChange={(v) => handleItemChange(idx, 'id_barang', Number(v))}
-                          placeholder="Pilih barang persediaan..."
-                          searchPlaceholder="Cari kode / nama barang..."
-                          emptyMessage="Barang tidak ditemukan"
-                        />
-                      </div>
-
-                      {(() => {
-                        const selBarang = barangList.find(b => b.id === fItem.id_barang) || mockBarang.find(b => b.id === fItem.id_barang);
-                        const oldItemJumlah = editItem ? (editItem.items?.find(it => it.id_barang === fItem.id_barang)?.jumlah || 0) : 0;
-                        const maxAvailable = (selBarang ? selBarang.stok : 0) + oldItemJumlah;
-                        const isOver = fItem.jumlah > maxAvailable;
-
-                        return (
-                          <div className="space-y-1.5">
-                            <div className="grid grid-cols-3 gap-2">
-                              <div>
-                                <input
-                                  type="number"
-                                  min="1"
-                                  max={maxAvailable}
-                                  className={cn(
-                                    "input text-xs transition-colors",
-                                    isOver ? "border-red-500 bg-red-50 text-red-700 font-bold focus:ring-red-400" : ""
-                                  )}
-                                  value={fItem.jumlah}
-                                  onChange={(e) => handleItemChange(idx, 'jumlah', Number(e.target.value))}
-                                  placeholder="Jumlah"
-                                />
-                              </div>
-                              <div className="col-span-2">
-                                <input
-                                  type="text"
-                                  className="input text-xs"
-                                  value={fItem.keterangan}
-                                  onChange={(e) => handleItemChange(idx, 'keterangan', e.target.value)}
-                                  placeholder="Keterangan item (opsional)"
-                                />
-                              </div>
-                            </div>
-                            <div className="text-[11px] px-1 flex items-center justify-between">
-                              {isOver ? (
-                                <span className="text-red-600 font-bold flex items-center gap-1 animate-pulse">
-                                  ⚠️ Melebihi sisa stok! (Maks: {maxAvailable} {selBarang?.satuan?.nama_satuan || 'unit'})
-                                </span>
-                              ) : (
-                                <span className="text-dark-500 text-[10.5px]">
-                                  Sisa stok tersedia: <strong className="text-dark-800">{maxAvailable}</strong> {selBarang?.satuan?.nama_satuan || 'unit'}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="input-label text-xs font-semibold text-dark-700">Catatan Dokumen / Keperluan Permintaan</label>
-                <textarea
-                  className="input min-h-[65px] resize-none text-xs"
-                  value={keteranganPermintaan}
-                  onChange={(e) => setKeteranganPermintaan(e.target.value)}
-                  placeholder="Contoh: Kebutuhan Pelaksanaan Sakernas / Susenas / Pengarsipan Dokumen Lapangan..."
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 p-5 border-t border-dark-100 bg-dark-50 rounded-b-2xl">
-              <button onClick={() => setShowModal(false)} className="btn-secondary">
-                Batal
-              </button>
+            {isUser && (
               <button
-                onClick={handleSave}
+                onClick={handleCreateNew}
                 className="btn-primary"
               >
-                <CheckCircle2 className="w-4 h-4" />
-                {editItem
-                  ? 'Simpan Perubahan'
-                  : (isUser ? 'Simpan & Siapkan Cetak Surat' : 'Simpan Pengeluaran')}
+                <Plus className="w-4 h-4" />
+                <span>Buat Surat Permintaan</span>
               </button>
+            )}
+          </div>
+        </div>
+
+        {/* Notification Banner */}
+        {notification && (
+          <div className={cn(
+            "flex items-center justify-between p-3.5 rounded-xl text-sm animate-fade-in shadow-xs border",
+            notification.type === 'error'
+              ? "bg-rose-50 border-rose-200 text-rose-800"
+              : "bg-emerald-50 border-emerald-200 text-emerald-800"
+          )}>
+            <div className="flex items-center gap-2">
+              {notification.type === 'error' ? (
+                <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+              )}
+              <span className="font-medium">{notification.message}</span>
+            </div>
+            <button
+              onClick={() => setNotification(null)}
+              className={cn(
+                "p-1 rounded-lg transition-colors",
+                notification.type === 'error'
+                  ? "text-rose-600 hover:text-rose-800 hover:bg-rose-100"
+                  : "text-emerald-600 hover:text-emerald-800 hover:bg-emerald-100"
+              )}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Summary */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="card p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-pln-orange-50 flex items-center justify-center">
+              <FileText className="w-5 h-5 text-pln-orange" />
+            </div>
+            <div>
+              <p className="text-xl font-bold text-dark-800">{transaksiList.length}</p>
+              <p className="text-xs text-dark-400">
+                {isUser ? 'Total Surat Permintaan' : 'Total Dokumen Pengeluaran'}
+              </p>
+            </div>
+          </div>
+          <div className="card p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-pln-blue-50 flex items-center justify-center">
+              <ArrowUpFromLine className="w-5 h-5 text-pln-blue" />
+            </div>
+            <div>
+              <p className="text-xl font-bold text-dark-800">
+                {transaksiList.reduce((sum, t) => sum + t.items.reduce((s, i) => s + i.jumlah, 0), 0)}
+              </p>
+              <p className="text-xs text-dark-400">
+                {isUser ? 'Total Item Diminta' : 'Total Item Disalurkan'}
+              </p>
             </div>
           </div>
         </div>
-      )}
+
+        {/* Search & Filter Dropdown (Tim & Barang) */}
+        <div className="card p-4 flex flex-col md:flex-row items-center gap-3">
+          <div className="relative flex-1 w-full">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-300" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="input pl-10 text-xs py-2 w-full"
+              placeholder="Cari nomor surat, tim pemohon, atau nama barang..."
+            />
+          </div>
+          <div className="flex items-center gap-2 w-full md:w-auto">
+            {/* Dropdown Filter Tim */}
+            <select
+              value={filterTim}
+              onChange={(e) => setFilterTim(e.target.value)}
+              className="input text-xs py-2 md:w-48 bg-white"
+            >
+              <option value="all">Semua Tim / Subbag</option>
+              {timList.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.nama_tim}
+                </option>
+              ))}
+            </select>
+            {/* Dropdown Filter Barang */}
+            <select
+              value={filterBarang}
+              onChange={(e) => setFilterBarang(e.target.value)}
+              className="input text-xs py-2 md:w-56 bg-white"
+            >
+              <option value="all">Semua Barang Persediaan</option>
+              {barangList.map((b) => (
+                <option key={b.id} value={String(b.id)}>
+                  {b.nama_barang}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="card">
+          <div className="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>No. Dokumen</th>
+                  <th>Nama Barang</th>
+                  <th>Satuan</th>
+                  <th>Jumlah</th>
+                  <th>Pemohon & Tim</th>
+                  <th>Keperluan / Status</th>
+                  <th className="text-center">Aksi / Verifikasi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((trx) => {
+                  const status = trx.status || 'approved';
+                  return (
+                    <tr key={trx.id}>
+                      <td>
+                        <span className="font-mono text-xs text-pln-blue font-bold">
+                          {trx.no_dokumen}
+                        </span>
+                        <p className="text-[11px] text-dark-400 mt-0.5">{formatDateShort(trx.tanggal)}</p>
+                      </td>
+                      <td>
+                        <div className="space-y-1">
+                          {trx.items.map((item, idx) => (
+                            <p key={idx} className="font-semibold text-dark-800 text-sm">
+                              {item.barang?.nama_barang}
+                            </p>
+                          ))}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="space-y-1">
+                          {trx.items.map((item, idx) => (
+                            <p key={idx} className="text-xs text-dark-500">
+                              {item.barang?.satuan?.nama_satuan}
+                            </p>
+                          ))}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="space-y-1">
+                          {trx.items.map((item, idx) => (
+                            <p key={idx} className="text-xs font-bold text-dark-800">
+                              {item.jumlah}
+                            </p>
+                          ))}
+                        </div>
+                      </td>
+                      <td>
+                        <div>
+                          <p className="font-semibold text-dark-700 text-xs">{trx.nama_tim}</p>
+                          <p className="text-[10px] text-dark-400">PJ: {trx.penanggung_jawab}</p>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="space-y-1.5">
+                          <div>
+                            {status === 'pending' && (
+                              <span className="inline-block px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">
+                                ⏳ Menunggu Persetujuan
+                              </span>
+                            )}
+                            {status === 'approved' && (
+                              <span className="inline-block px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                ✓ Disetujui
+                              </span>
+                            )}
+                            {status === 'rejected' && (
+                              <span className="inline-block px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-100 text-rose-800 border border-rose-300">
+                                ✕ Ditolak
+                              </span>
+                            )}
+                          </div>
+                          {trx.items.map((item, idx) => (
+                            <p key={idx} className="text-xs text-dark-400">
+                              {item.keterangan || trx.keterangan || '-'}
+                            </p>
+                          ))}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                          {/* Aksi Verifikasi Admin jika status pending */}
+                          {!isUser && status === 'pending' && (
+                            <>
+                              <button
+                                onClick={() => handleApprove(trx)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition-colors"
+                                title="Setujui dan kurangi stok gudang"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Setujui</span>
+                              </button>
+                              <button
+                                onClick={() => handleReject(trx)}
+                                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors shadow-xs"
+                                title="Tolak permintaan"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                <span>Tolak</span>
+                              </button>
+                            </>
+                          )}
+
+                          {/* Tombol edit lengkap dokumen — HANYA untuk yang belum disetujui/ditolak */}
+                          {status === 'pending' && (
+                            <button
+                              onClick={() => handleOpenDocEdit(trx)}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors shadow-xs"
+                              title="Edit dokumen: No. Dokumen, Barang, Satuan, Jumlah, Pemohon & Tim"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
+                          )}
+
+                          {/* Tombol Cetak Surat Permintaan Barang */}
+                          <button
+                            onClick={() => setShowPrintPreview(trx)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-pln-blue text-white hover:bg-pln-blue-600 shadow-sm transition-all"
+                            title="Cetak Formulir Permintaan Barang"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>Cetak Surat</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="text-center py-12">
+                      <FileText className="w-12 h-12 text-dark-200 mx-auto mb-3" />
+                      <p className="text-dark-700 font-semibold text-sm">Belum Ada Permintaan / Pengeluaran Barang</p>
+                      <p className="text-dark-400 text-xs mt-1 max-w-md mx-auto leading-relaxed">
+                        Data transaksi telah di-reset bersih. Silakan klik tombol <strong>&quot;{isUser ? 'Buat Permintaan Baru' : 'Catat Barang Keluar'}&quot;</strong> di atas untuk mencoba simulasi alur Surat Permintaan Barang (SPB).
+                      </p>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Modal Buat / Edit Permintaan */}
+        {showModal && (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto animate-slide-in-up">
+              <div className="flex items-center justify-between p-5 border-b border-dark-100 sticky top-0 bg-white z-10">
+                <div>
+                  <h2 className="text-lg font-bold text-dark-800">
+                    {editItem
+                      ? (isUser ? 'Edit Surat Permintaan Barang (SPB)' : 'Edit Dokumen Pengeluaran Barang')
+                      : (isUser ? 'Formulir Permintaan Barang (SPB)' : 'Pencatatan Pengeluaran Barang')}
+                  </h2>
+                  <p className="text-xs text-dark-400 mt-0.5">
+                    {editItem
+                      ? `Perbarui rincian untuk ${editItem.no_dokumen}`
+                      : (isUser ? 'Isi daftar barang atau material yang dibutuhkan oleh Bidang / Unit PLN' : 'Validasi pengeluaran fisik barang dari gudang')}
+                  </p>
+                </div>
+                <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg text-dark-400 hover:bg-dark-50">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-4">
+                <div className="space-y-3">
+                  <div>
+                    <label className="input-label text-xs font-semibold text-dark-700">
+                      Tim Pemohon & Penanggung Jawab (PJ) <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={selectedTim}
+                      onChange={(e) => setSelectedTim(e.target.value)}
+                      className="input text-xs font-medium text-dark-800"
+                    >
+                      {timList.map(t => (
+                        <option key={t.id} value={t.id}>
+                          {t.nama_tim} — PJ: {formatNamaPJ(t.penanggung_jawab)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="input-label text-xs font-semibold text-dark-700">
+                        Tanggal Permintaan <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="date"
+                        className="input text-xs"
+                        value={tglPermintaan}
+                        onChange={(e) => setTglPermintaan(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="input-label text-xs font-semibold text-dark-700">
+                        Jenis Pengeluaran / Kondisi <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={formJenisPengeluaran}
+                        onChange={(e) => setFormJenisPengeluaran(e.target.value as JenisPengeluaran)}
+                        className="input text-xs font-medium text-dark-800"
+                      >
+                        <option value="habis_pakai">Barang Habis Pakai (Reguler)</option>
+                        <option value="rusak">Barang Rusak</option>
+                        <option value="usang">Barang Usang</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Info Card Penanggung Jawab Tim yang Dipilih */}
+                  {(() => {
+                    const activeTim = timList.find(t => t.id === selectedTim) || timList[0] || TIM_PEMOHON_LIST[2];
+                    return (
+                      <div className="p-2.5 bg-pln-blue-50/70 rounded-xl border border-pln-blue/20 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs animate-fade-in">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-dark-500 font-medium">Penanggung Jawab:</span>
+                          <span className="font-bold text-dark-800">{formatNamaPJ(activeTim.penanggung_jawab)}</span>
+                        </div>
+                        <div className="text-dark-500 text-[11px]">
+                          NIP: <span className="font-mono font-semibold text-dark-700">{activeTim.nip_pj}</span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* Rincian Item Barang */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <label className="input-label mb-0">Rincian Barang yang Diminta</label>
+                    <button
+                      type="button"
+                      onClick={handleAddItemRow}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-pln-blue hover:text-pln-blue-700 bg-pln-blue-50 px-2.5 py-1 rounded-lg border border-pln-blue/20 transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Tambah Barang</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+                    {formItems.map((fItem, idx) => (
+                      <div key={idx} className="p-3 bg-dark-50/70 border border-dark-100 rounded-xl space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-dark-500 uppercase tracking-wide">
+                            Item #{idx + 1}
+                          </span>
+                          {formItems.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveItemRow(idx)}
+                              className="p-1 rounded-md text-red-500 hover:bg-red-50 transition-colors"
+                              title="Hapus baris barang ini"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="input-label text-[11px] font-semibold text-dark-600 mb-1">
+                            Pilih Barang Persediaan <span className="text-red-500">*</span>
+                          </label>
+                          <SearchableSelect
+                            options={barangList.map(b => ({
+                              value: b.id,
+                              label: `[${b.kode_barang}] ${b.nama_barang}`,
+                              sub: `Sisa Stok: ${b.stok} ${b.satuan?.nama_satuan || 'Buah'}`,
+                            }))}
+                            value={fItem.id_barang}
+                            onChange={(v) => handleItemChange(idx, 'id_barang', Number(v))}
+                            placeholder="Pilih barang persediaan..."
+                            searchPlaceholder="Cari kode / nama barang..."
+                            emptyMessage="Barang tidak ditemukan"
+                          />
+                        </div>
+
+                        {(() => {
+                          const selBarang = barangList.find(b => b.id === fItem.id_barang) || mockBarang.find(b => b.id === fItem.id_barang);
+                          const oldItemJumlah = editItem ? (editItem.items?.find(it => it.id_barang === fItem.id_barang)?.jumlah || 0) : 0;
+                          const maxAvailable = (selBarang ? selBarang.stok : 0) + oldItemJumlah;
+                          const isOver = fItem.jumlah > maxAvailable;
+
+                          return (
+                            <div className="space-y-1.5">
+                              <div className="grid grid-cols-3 gap-2">
+                                <div>
+                                  <input
+                                    type="number"
+                                    min="1"
+                                    max={maxAvailable}
+                                    className={cn(
+                                      "input text-xs transition-colors",
+                                      isOver ? "border-red-500 bg-red-50 text-red-700 font-bold focus:ring-red-400" : ""
+                                    )}
+                                    value={fItem.jumlah}
+                                    onChange={(e) => handleItemChange(idx, 'jumlah', Number(e.target.value))}
+                                    placeholder="Jumlah"
+                                  />
+                                </div>
+                                <div className="col-span-2">
+                                  <input
+                                    type="text"
+                                    className="input text-xs"
+                                    value={fItem.keterangan}
+                                    onChange={(e) => handleItemChange(idx, 'keterangan', e.target.value)}
+                                    placeholder="Keterangan item (opsional)"
+                                  />
+                                </div>
+                              </div>
+                              <div className="text-[11px] px-1 flex items-center justify-between">
+                                {isOver ? (
+                                  <span className="text-red-600 font-bold flex items-center gap-1 animate-pulse">
+                                    ⚠️ Melebihi sisa stok! (Maks: {maxAvailable} {selBarang?.satuan?.nama_satuan || 'unit'})
+                                  </span>
+                                ) : (
+                                  <span className="text-dark-500 text-[10.5px]">
+                                    Sisa stok tersedia: <strong className="text-dark-800">{maxAvailable}</strong> {selBarang?.satuan?.nama_satuan || 'unit'}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="input-label text-xs font-semibold text-dark-700">Catatan Dokumen / Keperluan Permintaan</label>
+                  <textarea
+                    className="input min-h-[65px] resize-none text-xs"
+                    value={keteranganPermintaan}
+                    onChange={(e) => setKeteranganPermintaan(e.target.value)}
+                    placeholder="Contoh: Pemeliharaan jaringan distribusi / pasang baru / operasional kantor..."
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 p-5 border-t border-dark-100 bg-dark-50 rounded-b-2xl">
+                <button onClick={() => setShowModal(false)} className="btn-secondary">
+                  Batal
+                </button>
+                <button
+                  onClick={handleSave}
+                  className="btn-primary"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  {editItem
+                    ? 'Simpan Perubahan'
+                    : (isUser ? 'Simpan & Siapkan Cetak Surat' : 'Simpan Pengeluaran')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Modal Edit Dokumen (No. Dokumen, Tanggal, Barang, Satuan, Jumlah, Pemohon & Tim) */}
@@ -1175,7 +1177,7 @@ export default function TransaksiKeluarPage() {
               <div>
                 <h2 className="text-lg font-bold text-dark-800">Edit Dokumen Permintaan</h2>
                 <p className="text-xs text-dark-400 mt-0.5">
-                  Perbaikan untuk dokumen <span className="font-mono font-semibold text-bps-blue">{editDocTarget.no_dokumen}</span>
+                  Perbaikan untuk dokumen <span className="font-mono font-semibold text-pln-blue">{editDocTarget.no_dokumen}</span>
                 </p>
               </div>
               <button onClick={() => setEditDocTarget(null)} className="p-1.5 rounded-lg text-dark-400 hover:bg-dark-50">
@@ -1204,7 +1206,7 @@ export default function TransaksiKeluarPage() {
                   </label>
                   <input
                     type="text"
-                    className="input text-xs font-mono font-semibold text-bps-blue"
+                    className="input text-xs font-mono font-semibold text-pln-blue"
                     value={editDocNo}
                     onChange={(e) => setEditDocNo(e.target.value)}
                     placeholder="Contoh: BK-2026/10/001"
@@ -1243,7 +1245,7 @@ export default function TransaksiKeluarPage() {
                   const activeTim = timList.find(t => t.id === editDocTim) || timList[0];
                   if (!activeTim) return null;
                   return (
-                    <div className="p-2.5 bg-bps-blue-50/70 rounded-xl border border-bps-blue/20 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs animate-fade-in">
+                    <div className="p-2.5 bg-pln-blue-50/70 rounded-xl border border-pln-blue/20 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs animate-fade-in">
                       <div className="flex items-center gap-1.5">
                         <span className="text-dark-500 font-medium">PJ:</span>
                         <span className="font-bold text-dark-800">{formatNamaPJ(activeTim.penanggung_jawab)}</span>
@@ -1263,7 +1265,7 @@ export default function TransaksiKeluarPage() {
                   <button
                     type="button"
                     onClick={handleAddEditDocItemRow}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-bps-blue hover:text-bps-blue-700 bg-bps-blue-50 px-2.5 py-1 rounded-lg border border-bps-blue/20 transition-colors"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-pln-blue hover:text-pln-blue-700 bg-pln-blue-50 px-2.5 py-1 rounded-lg border border-pln-blue/20 transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Tambah Barang</span>
@@ -1311,8 +1313,8 @@ export default function TransaksiKeluarPage() {
                         const selBarang = barangList.find(b => b.id === fItem.id_barang) || mockBarang.find(b => b.id === fItem.id_barang);
                         const oldApprovedQty = editDocTarget?.status === 'approved'
                           ? (editDocTarget.items || [])
-                              .filter(it => it.id_barang === fItem.id_barang)
-                              .reduce((s, it) => s + (it.jumlah || 0), 0)
+                            .filter(it => it.id_barang === fItem.id_barang)
+                            .reduce((s, it) => s + (it.jumlah || 0), 0)
                           : 0;
                         const otherRowsQty = editDocItems.reduce(
                           (s, row, rIdx) => (rIdx !== idx && row.id_barang === fItem.id_barang ? s + (Number(row.jumlah) || 0) : s),
@@ -1391,7 +1393,7 @@ export default function TransaksiKeluarPage() {
                   className="input min-h-[55px] resize-none text-xs"
                   value={editDocKeterangan}
                   onChange={(e) => setEditDocKeterangan(e.target.value)}
-                  placeholder="Contoh: Kebutuhan Sakernas / Susenas / Pengarsipan Dokumen Lapangan..."
+                  placeholder="Contoh: Kebutuhan pemeliharaan / pengadaan / administrasi unit..."
                 />
               </div>
             </div>
@@ -1415,7 +1417,7 @@ export default function TransaksiKeluarPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto animate-slide-in-up">
             <div className="flex items-center justify-between p-4 border-b border-dark-100 no-print sticky top-0 bg-white z-10">
               <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-bps-blue" />
+                <FileText className="w-5 h-5 text-pln-blue" />
                 <h2 className="text-base font-bold text-dark-800">
                   Surat Permintaan Barang ATK/Cetakan/DLL
                 </h2>
@@ -1427,7 +1429,7 @@ export default function TransaksiKeluarPage() {
                     type="date"
                     value={tglCetakDokumen}
                     onChange={(e) => setTglCetakDokumen(e.target.value)}
-                    className="text-xs bg-white border border-dark-300 rounded px-1.5 py-0.5 text-dark-800 focus:outline-none focus:ring-1 focus:ring-bps-blue"
+                    className="text-xs bg-white border border-dark-300 rounded px-1.5 py-0.5 text-dark-800 focus:outline-none focus:ring-1 focus:ring-pln-blue"
                     title="Pilih tanggal cetak dokumen (tanggal tanda tangan akan otomatis menyesuaikan)"
                   />
                 </div>
@@ -1441,7 +1443,8 @@ export default function TransaksiKeluarPage() {
             </div>
 
             {/* Injeksi Style Cetak: Kunci A4 PORTRAIT untuk Surat Permintaan Barang — Bersih Tanpa Header/Footer Browser (1/1) */}
-            <style dangerouslySetInnerHTML={{ __html: `
+            <style dangerouslySetInnerHTML={{
+              __html: `
               @page {
                 size: A4 portrait;
                 margin: 14mm 15mm 12mm 15mm;
@@ -1481,7 +1484,7 @@ export default function TransaksiKeluarPage() {
             `}} />
 
             <div className="p-8 print:p-0 text-black bg-white" id="print-area">
-              {/* KOP SURAT RESMI BPS */}
+              {/* KOP SURAT RESMI PLN */}
               <KopSurat />
 
               {/* No & Tahun — Pas Rapat di Garis Kanan & Tetap 1 Baris Penuh */}
@@ -1511,14 +1514,14 @@ export default function TransaksiKeluarPage() {
                   SURAT PERMINTAAN BARANG
                 </h4>
                 <h4 className="font-extrabold text-black text-sm print:text-base tracking-wide">
-                  ATK/CETAKAN/DLL
+                  MATERIAL / ATK / OPERASIONAL
                 </h4>
               </div>
 
-              {/* Tim Pemohon (Font Normal tidak di-bold sesuai Gambar 3) */}
+              {/* Bidang Pemohon */}
               <div className="text-xs print:text-[11pt] mb-3 text-black">
                 <p className="font-normal">
-                  <span className="font-medium">Tim :</span> {showPrintPreview.nama_tim}
+                  <span className="font-medium">Bidang / Bagian :</span> {showPrintPreview.nama_tim}
                 </p>
               </div>
 
@@ -1559,24 +1562,24 @@ export default function TransaksiKeluarPage() {
                 Catatan: {showPrintPreview.keterangan || '-'}
               </p>
 
-              {/* Tanda Tangan Format Resmi BPS (.signature-block seragam) */}
+              {/* Tanda Tangan Format Resmi (.signature-block seragam) */}
               <div className="signature-block">
                 {/* Kolom Kiri: Administrator Gudang */}
                 <div className="sig-col">
                   <p className="sig-title">Administrator Gudang</p>
-                  <p>Kuasa Pengguna Barang</p>
+                  <p>{instansi.pengelola_persediaan.jabatan}</p>
                   <div className="sig-space" />
                   <p>
                     <span className="sig-name">
-                      Guspita Karleni, S.Si
+                      {instansi.pengelola_persediaan.nama}
                     </span>
                   </p>
-                  <p className="sig-nip">NIP. 19970806 202521 2039</p>
+                  <p className="sig-nip">NIP. {instansi.pengelola_persediaan.nip}</p>
                 </div>
 
-                {/* Kolom Kanan: Penanggung Jawab Tim Pemohon */}
+                {/* Kolom Kanan: Penanggung Jawab Bidang Pemohon */}
                 <div className="sig-col">
-                  <p>{formatTanggalTandaTangan(tglCetakDokumen)}</p>
+                  <p>{formatTanggalTandaTangan(tglCetakDokumen, instansi.kota)}</p>
                   <p className="sig-title">Penanggung Jawab</p>
                   <div className="sig-space" />
                   <p>

@@ -48,34 +48,34 @@
 }
 
 @layer components {
-  /* Card styles dengan aksen hangat BPS */
+  /* Card styles dengan aksen elektrik PLN */
   .card {
-    @apply bg-white rounded-xl shadow-card border border-amber-100/70 hover:border-amber-200/90 transition-all duration-300;
+    @apply bg-white rounded-xl shadow-card border border-sky-100/80 hover:border-sky-200 transition-all duration-300;
   }
 
   .card:hover {
     @apply shadow-card-hover;
   }
 
-  /* Stats card gradient backgrounds - BPS Tri-Color Identity */
+  /* Stats card gradient backgrounds - PLN Electric Identity */
   .stats-blue {
-    background: linear-gradient(135deg, #005AA9 0%, #0077D4 100%);
-    box-shadow: 0 4px 14px 0 rgba(0, 90, 169, 0.22);
+    background: linear-gradient(135deg, #004E92 0%, #0066B3 55%, #0082C8 100%);
+    box-shadow: 0 4px 14px 0 rgba(0, 102, 179, 0.24);
   }
 
   .stats-teal {
-    background: linear-gradient(135deg, #00A6B4 0%, #00C4D4 100%);
-    box-shadow: 0 4px 14px 0 rgba(0, 166, 180, 0.22);
+    background: linear-gradient(135deg, #0088CC 0%, #00AEEF 100%);
+    box-shadow: 0 4px 14px 0 rgba(0, 174, 239, 0.24);
   }
 
   .stats-green {
-    background: linear-gradient(135deg, #2E7D32 0%, #43A047 50%, #66BB6A 100%);
-    box-shadow: 0 4px 14px 0 rgba(46, 125, 50, 0.22);
+    background: linear-gradient(135deg, #059669 0%, #10B981 55%, #34D399 100%);
+    box-shadow: 0 4px 14px 0 rgba(16, 185, 129, 0.22);
   }
 
   .stats-orange {
-    background: linear-gradient(135deg, #E65100 0%, #F57C00 50%, #FFA726 100%);
-    box-shadow: 0 4px 14px 0 rgba(230, 81, 0, 0.22);
+    background: linear-gradient(135deg, #D97706 0%, #F59E0B 55%, #FBBF24 100%);
+    box-shadow: 0 4px 14px 0 rgba(245, 158, 11, 0.24);
   }
 
   /* Button base */
@@ -86,7 +86,7 @@
   }
 
   .btn-primary {
-    @apply btn bg-bps-blue text-white hover:bg-bps-blue-600 focus:ring-bps-blue-300
+    @apply btn bg-pln-blue text-white hover:bg-pln-blue-600 focus:ring-pln-blue-300
            active:scale-[0.98];
   }
 
@@ -96,7 +96,7 @@
   }
 
   .btn-success {
-    @apply btn bg-bps-green text-white hover:bg-bps-green-600 focus:ring-bps-green-300
+    @apply btn bg-pln-green text-white hover:bg-pln-green-600 focus:ring-pln-green-300
            active:scale-[0.98];
   }
 
@@ -106,7 +106,7 @@
   }
 
   .btn-warning {
-    @apply btn bg-bps-orange text-white hover:bg-bps-orange-600 focus:ring-bps-orange-300
+    @apply btn bg-pln-orange text-white hover:bg-pln-orange-600 focus:ring-pln-orange-300
            active:scale-[0.98];
   }
 
@@ -114,7 +114,7 @@
   .input {
     @apply w-full px-4 py-2.5 rounded-lg border border-dark-200 bg-white text-dark-800
            placeholder:text-dark-300 text-sm
-           focus:outline-none focus:ring-2 focus:ring-bps-blue-200 focus:border-bps-blue
+           focus:outline-none focus:ring-2 focus:ring-pln-blue-200 focus:border-pln-blue
            transition-all duration-200;
   }
 
@@ -128,11 +128,11 @@
   }
 
   .badge-aman {
-    @apply badge bg-bps-green-50 text-bps-green-700;
+    @apply badge bg-pln-green-50 text-pln-green-700;
   }
 
   .badge-rendah {
-    @apply badge bg-bps-orange-50 text-bps-orange-700;
+    @apply badge bg-pln-orange-50 text-pln-orange-700;
   }
 
   .badge-habis {
@@ -144,7 +144,7 @@
   }
 
   .badge-approved {
-    @apply badge bg-bps-green-50 text-bps-green-700;
+    @apply badge bg-pln-green-50 text-pln-green-700;
   }
 
   .badge-rejected {
@@ -173,15 +173,15 @@
   }
 
   .table-container tbody tr {
-    @apply transition-colors duration-150 hover:bg-amber-50/50;
+    @apply transition-colors duration-150 hover:bg-sky-50/50;
   }
 
-  /* Login background pattern - BPS Tri-Color Harmony (Biru, Orange, Hijau) */
+  /* Login background pattern - PLN Electric Blue, Cyan & Lightning Gold */
   .login-bg {
-    background: radial-gradient(circle at 15% 20%, rgba(245, 130, 31, 0.28) 0%, transparent 45%),
-                radial-gradient(circle at 85% 80%, rgba(67, 160, 71, 0.25) 0%, transparent 45%),
-                radial-gradient(circle at 50% 50%, rgba(0, 90, 169, 0.4) 0%, transparent 70%),
-                linear-gradient(135deg, #001f3f 0%, #003665 40%, #004d80 70%, #001c36 100%);
+    background: radial-gradient(circle at 15% 20%, rgba(0, 174, 239, 0.28) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(255, 209, 0, 0.22) 0%, transparent 45%),
+                radial-gradient(circle at 50% 50%, rgba(0, 102, 179, 0.45) 0%, transparent 70%),
+                linear-gradient(135deg, #00172e 0%, #002b5b 42%, #00468b 72%, #001a35 100%);
     position: relative;
     overflow: hidden;
   }
@@ -193,9 +193,9 @@
     left: -50%;
     width: 200%;
     height: 200%;
-    background: radial-gradient(circle at 25% 40%, rgba(245, 130, 31, 0.16) 0%, transparent 50%),
-                radial-gradient(circle at 75% 70%, rgba(67, 160, 71, 0.15) 0%, transparent 50%),
-                radial-gradient(circle at 50% 20%, rgba(0, 166, 180, 0.18) 0%, transparent 50%);
+    background: radial-gradient(circle at 25% 40%, rgba(0, 174, 239, 0.16) 0%, transparent 50%),
+                radial-gradient(circle at 75% 70%, rgba(255, 209, 0, 0.14) 0%, transparent 50%),
+                radial-gradient(circle at 50% 20%, rgba(0, 102, 179, 0.2) 0%, transparent 50%);
     animation: loginBgMove 20s ease-in-out infinite;
   }
 
@@ -208,10 +208,10 @@
 
   /* Glassmorphism card */
   .glass-card {
-    background: rgba(255, 255, 255, 0.95);
+    background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.35);
   }
 
   /* Page transitions */
@@ -229,7 +229,7 @@
            hover:bg-white/10 hover:text-white transition-all duration-200 text-sm;
   }
 
-  /* Universal Print Styles — Dokumen Fisik Bersih Tanpa Header/Footer Browser (1/1, URL, Tanggal) & Elemen Web */
+  /* Universal Print Styles — Dokumen Fisik Bersih Tanpa Header/Footer Browser & Elemen Web */
   @media print {
     @page {
       margin: 0;
@@ -263,8 +263,8 @@
     .h-\[3px\],
     div[class*="h-\[3px\]"],
     div[class*="bg-gradient-to-r"],
-    div[class*="from-bps-blue"],
-    div[class*="via-bps-orange"] {
+    div[class*="from-pln-blue"],
+    div[class*="via-pln-teal"] {
       display: none !important;
     }
 
@@ -361,8 +361,8 @@
 }
 
 @layer utilities {
-  .text-gradient-bps {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-bps-blue via-bps-teal to-bps-green;
+  .text-gradient-pln {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-pln-blue via-pln-teal to-pln-yellow;
   }
 }
 
@@ -372,7 +372,7 @@
 }
 
 /* ============================================================ */
-/* STANDARISASI BLOK TANDA TANGAN BPS (.signature-block)        */
+/* STANDARISASI BLOK TANDA TANGAN RESMI (.signature-block)       */
 /* Dipakai seragam di: Barang Masuk, Pengeluaran, Laporan        */
 /* ============================================================ */
 .signature-block {
@@ -470,4 +470,3 @@
     color: #000000 !important;
   }
 }
-

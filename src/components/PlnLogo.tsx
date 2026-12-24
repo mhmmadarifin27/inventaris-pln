@@ -2,7 +2,7 @@
 
 import React from 'react';
 
-interface BpsLogoProps {
+interface PlnLogoProps {
   className?: string;
   size?: number | 'sm' | 'md' | 'lg' | 'xl';
   showText?: boolean;
@@ -17,13 +17,13 @@ const sizeMap = {
   xl: 72,
 };
 
-export default function BpsLogo({
+export default function PlnLogo({
   className = '',
   size = 'md',
   showText = false,
-  subtext = 'KABUPATEN OKU SELATAN',
+  subtext = 'UNIT PELAKSANA & GUDANG',
   textVariant = 'dark',
-}: BpsLogoProps) {
+}: PlnLogoProps) {
   const pixelSize = typeof size === 'number' ? size : sizeMap[size];
 
   const textColorClass =
@@ -42,14 +42,13 @@ export default function BpsLogo({
 
   return (
     <div className={`inline-flex items-center gap-3 ${className}`}>
-      {/* Logo BPS Image with reliable local SVG asset */}
       <div
         className="flex-shrink-0 flex items-center justify-center"
         style={{ width: pixelSize, height: pixelSize }}
       >
         <img
-          src="/images/logo-bps.svg"
-          alt="Logo Badan Pusat Statistik (BPS)"
+          src="/images/logo-pln.svg"
+          alt="Logo PT PLN (Persero)"
           width={pixelSize}
           height={pixelSize}
           className="w-full h-full object-contain filter drop-shadow-sm transition-transform hover:scale-105 duration-200"
@@ -61,7 +60,7 @@ export default function BpsLogo({
         <div className="flex flex-col leading-tight">
           <div className="flex items-center gap-1.5">
             <span className={`font-extrabold text-sm tracking-wider uppercase ${textColorClass}`}>
-              BADAN PUSAT STATISTIK
+              PT PLN (PERSERO)
             </span>
           </div>
           {subtext && (

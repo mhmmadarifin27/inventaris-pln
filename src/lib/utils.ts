@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { getStoredInstansiConfig } from '@/types';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -88,9 +89,10 @@ export function getTeksBeritaAcaraOpname(d: Date | string = new Date()): string 
   return `Pada hari ini ${hari}, Tanggal ${tanggalTerbilang} Bulan ${bulan} Tahun ${tahunTerbilang}, kami telah melaksanakan opname phisik barang persediaan dengan hasil rincian sebagai berikut :`;
 }
 
-export function formatTanggalTandaTangan(d: Date | string = new Date()): string {
+export function formatTanggalTandaTangan(d: Date | string = new Date(), kota?: string): string {
   const date = typeof d === 'string' ? new Date(d) : d;
-  return `Muaradua, ${date.getDate()} ${getMonthName(date.getMonth() + 1)} ${date.getFullYear()}`;
+  const resolvedKota = (kota || getStoredInstansiConfig().kota || 'Palembang').trim();
+  return `${resolvedKota}, ${date.getDate()} ${getMonthName(date.getMonth() + 1)} ${date.getFullYear()}`;
 }
 
 export function getStoredCustomYears(): number[] {

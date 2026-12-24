@@ -10,10 +10,10 @@ interface SatuanItem {
 }
 
 const initialSatuan: SatuanItem[] = [
-  { id: 1, nama: 'Buah' }, { id: 2, nama: 'Rim' }, { id: 3, nama: 'Lusin' },
-  { id: 4, nama: 'Pak' }, { id: 5, nama: 'Dus' }, { id: 6, nama: 'Set' },
-  { id: 7, nama: 'Unit' }, { id: 8, nama: 'Lembar' }, { id: 9, nama: 'Roll' },
-  { id: 10, nama: 'Botol' }, { id: 11, nama: 'Kotak' }, { id: 12, nama: 'Batang' },
+  { id: 1, nama: 'Buah' }, { id: 2, nama: 'Unit' }, { id: 3, nama: 'Set' },
+  { id: 4, nama: 'Meter' }, { id: 5, nama: 'Roll' }, { id: 6, nama: 'Rim' },
+  { id: 7, nama: 'Pak' }, { id: 8, nama: 'Kotak' }, { id: 9, nama: 'Dus' },
+  { id: 10, nama: 'Lembar' }, { id: 11, nama: 'Pasang' }, { id: 12, nama: 'Batang' },
 ];
 
 export default function SatuanPage() {
@@ -159,7 +159,7 @@ export default function SatuanPage() {
             </span>
           </div>
           <p className="text-sm text-dark-400 mt-1">
-            Kelola satuan ukuran baku persediaan barang BPS OKU Selatan
+            Kelola satuan ukuran baku persediaan barang &amp; material PT PLN (Persero)
           </p>
         </div>
         {userRole === 'admin' && (
@@ -197,11 +197,11 @@ export default function SatuanPage() {
           {filtered.map((s) => (
             <div
               key={s.id}
-              className="flex items-center justify-between p-3 rounded-xl bg-dark-50 hover:bg-bps-blue-50/70 border border-transparent hover:border-bps-blue/20 group transition-all"
+              className="flex items-center justify-between p-3 rounded-xl bg-dark-50 hover:bg-pln-blue-50/70 border border-transparent hover:border-pln-blue/20 group transition-all"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-white flex items-center justify-center flex-shrink-0 shadow-xs border border-dark-100 group-hover:border-bps-blue/20">
-                  <Ruler className="w-3.5 h-3.5 text-dark-400 group-hover:text-bps-blue transition-colors" />
+                <div className="w-7 h-7 rounded-lg bg-white flex items-center justify-center flex-shrink-0 shadow-xs border border-dark-100 group-hover:border-pln-blue/20">
+                  <Ruler className="w-3.5 h-3.5 text-dark-400 group-hover:text-pln-blue transition-colors" />
                 </div>
                 <span className="text-sm font-semibold text-dark-800 truncate">{s.nama}</span>
               </div>
@@ -209,7 +209,7 @@ export default function SatuanPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenEdit(s)}
-                  className="p-1.5 rounded-lg text-dark-500 hover:text-bps-blue hover:bg-white transition-all shadow-xs"
+                  className="p-1.5 rounded-lg text-dark-500 hover:text-pln-blue hover:bg-white transition-all shadow-xs"
                   title="Edit Satuan"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
@@ -241,8 +241,8 @@ export default function SatuanPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm animate-slide-in-up">
             <div className="flex items-center justify-between p-5 border-b border-dark-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-bps-blue-50 flex items-center justify-center">
-                  <Ruler className="w-5 h-5 text-bps-blue" />
+                <div className="w-9 h-9 rounded-xl bg-pln-blue-50 flex items-center justify-center">
+                  <Ruler className="w-5 h-5 text-pln-blue" />
                 </div>
                 <h2 className="text-lg font-bold text-dark-800">
                   {editItem ? 'Edit Satuan' : 'Tambah Satuan Baru'}

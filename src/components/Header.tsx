@@ -5,24 +5,20 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Menu,
-  Bell,
   Search,
   ChevronDown,
   LogOut,
   User,
   Settings,
-  AlertTriangle,
   Users,
-  Shield,
   Save,
   X,
   CheckCircle2,
-  RefreshCw,
   ExternalLink,
   Camera,
-  Upload,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useInstansiConfig } from '@/lib/use-instansi-config';
 
 interface HeaderProps {
   onToggleMobileSidebar: () => void;
@@ -38,12 +34,12 @@ export default function Header({
   userBidang,
 }: HeaderProps) {
   const router = useRouter();
+  const instansi = useInstansiConfig();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [profileSuccessMsg, setProfileSuccessMsg] = useState('');
   const [headerSearchQuery, setHeaderSearchQuery] = useState('');
 
-  // Editable profile modal state
   const headerPhotoInputRef = useRef<HTMLInputElement>(null);
   const [editForm, setEditForm] = useState({
     name: userName,
@@ -55,18 +51,16 @@ export default function Header({
 
   const profileRef = useRef<HTMLDivElement>(null);
 
-  // Load current user details from localStorage
   const loadUserDetails = () => {
     const stored = localStorage.getItem('sipersedia_user');
     if (stored) {
       try {
         const u = JSON.parse(stored);
-        const resolvedBidang = (u.bidang === 'Tim Statistik Sosial' || (!u.bidang && u.role !== 'admin')) ? '' : (u.bidang || '');
         setEditForm({
           name: u.name || userName,
-          nip: u.nip || (u.role === 'admin' ? '199003142010011001' : '199505122018011001'),
-          email: u.email || (u.role === 'admin' ? 'guspitak-pppk@bps.go.id' : 'bps1608@bps.go.id'),
-          bidang: resolvedBidang,
+          nip: u.nip || (u.role === 'admin' ? '199205102018011002' : '199505122020011001'),
+          email: u.email || (u.role === 'admin' ? 'admin@pln.co.id' : 'pegawai@pln.co.id'),
+          bidang: u.bidang || '',
           avatar_url: u.avatar_url || null,
         });
       } catch (e) {
@@ -81,7 +75,6 @@ export default function Header({
     return () => window.removeEventListener('profileUpdated', loadUserDetails);
   }, [userName, userBidang]);
 
-  // Close dropdowns on outside click
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
@@ -127,40 +120,35 @@ export default function Header({
     }, 1500);
   };
 
-
-  const notifications = [
-    { id: 1, type: 'warning', message: 'Stok Toner Printer HP tinggal 2 unit', time: '5 menit lalu' },
-    { id: 2, type: 'warning', message: 'Stok Kertas A4 tinggal 9 rim', time: '1 jam lalu' },
-    { id: 3, type: 'info', message: 'Permintaan barang dari Tim Statistik Sosial', time: '2 jam lalu' },
-  ];
-
   return (
     <>
-      {/* Top BPS Tricolor Ribbon */}
-      <div className="h-[3px] w-full bg-gradient-to-r from-bps-blue via-bps-orange to-bps-green sticky top-0 z-30 flex-shrink-0 shadow-xs print:hidden no-print" />
-      <header className="h-16 bg-white/95 backdrop-blur-md border-b border-amber-100/70 flex items-center justify-between px-4 lg:px-6 sticky top-[3px] z-30 shadow-xs print:hidden no-print">
+      {/* Top PLN Electric Ribbon */}
+      <div className="h-[3px] w-full bg-gradient-to-r from-pln-blue via-pln-teal to-pln-yellow sticky top-0 z-30 flex-shrink-0 shadow-xs print:hidden no-print" />
+      <header className="h-16 bg-white/95 backdrop-blur-md border-b border-sky-100/80 flex items-center justify-between px-4 lg:px-6 sticky top-[3px] z-30 shadow-xs print:hidden no-print">
         {/* Left side */}
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={onToggleMobileSidebar}
-            className="lg:hidden p-2 rounded-lg text-dark-500 hover:bg-amber-50 hover:text-dark-700 transition-colors"
+            aria-label="Buka menu navigasi"
+            className="lg:hidden p-2 rounded-lg text-dark-500 hover:bg-sky-50 hover:text-dark-700 transition-colors cursor-pointer"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="w-5 h-5 pointer-events-none" />
           </button>
 
-          {/* Mobile BPS Logo Display */}
+          {/* Mobile PLN Logo Display */}
           <div className="lg:hidden flex items-center gap-2">
-            <img src="/images/logo-bps.svg" alt="Logo BPS" className="w-7 h-7 object-contain" />
-            <span className="font-extrabold text-sm text-bps-blue">SIMPAN OKUS</span>
+            <img src="/images/logo-pln.svg" alt="Logo PLN" className="w-7 h-7 object-contain" />
+            <span className="font-extrabold text-sm text-pln-blue">{instansi.nama_aplikasi}</span>
           </div>
 
           {/* Desktop Institution Badge */}
-          <div className="hidden lg:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-50/70 to-blue-50/50 border border-amber-200/60 shadow-2xs">
-            <img src="/images/logo-bps.svg" alt="Logo BPS" className="w-5 h-5 object-contain" />
+          <div className="hidden lg:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-50/80 to-yellow-50/50 border border-sky-200/60 shadow-2xs">
+            <img src="/images/logo-pln.svg" alt="Logo PLN" className="w-5 h-5 object-contain" />
             <div className="text-xs">
-              <span className="font-extrabold text-dark-800 tracking-wide">BPS OKU SELATAN</span>
+              <span className="font-extrabold text-dark-800 tracking-wide">{instansi.nama_instansi}</span>
               <span className="text-dark-400 mx-1.5">·</span>
-              <span className="text-bps-blue-700 font-semibold">Sistem Persediaan</span>
+              <span className="text-pln-blue-700 font-semibold">{instansi.kode_unit}</span>
             </div>
           </div>
 
@@ -172,12 +160,12 @@ export default function Header({
                 router.push(`/barang?search=${encodeURIComponent(headerSearchQuery.trim())}`);
               }
             }}
-            className="hidden sm:flex items-center gap-2 bg-white/90 rounded-xl px-3 py-2 w-64 md:w-80 border border-amber-200/60 focus-within:border-bps-orange focus-within:ring-2 focus-within:ring-bps-orange/20 shadow-2xs transition-all relative"
+            className="hidden sm:flex items-center gap-2 bg-white/90 rounded-xl px-3 py-2 w-64 md:w-80 border border-sky-200/70 focus-within:border-pln-blue focus-within:ring-2 focus-within:ring-pln-blue/20 shadow-2xs transition-all relative"
           >
             <Search className="w-4 h-4 text-dark-400 flex-shrink-0" />
             <input
               type="text"
-              placeholder="Cari barang atau cek sisa stok..."
+              placeholder="Cari barang / material atau cek stok..."
               value={headerSearchQuery}
               onChange={(e) => setHeaderSearchQuery(e.target.value)}
               className="bg-transparent text-xs text-dark-800 placeholder:text-dark-400 focus:outline-none w-full font-medium"
@@ -196,17 +184,17 @@ export default function Header({
 
         {/* Right side */}
         <div className="flex items-center gap-3">
-          {/* Role Pill Badge (Indikator Status Akun) */}
+          {/* Role Pill Badge */}
           <div
             className={cn(
-              "hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold shadow-xs select-none text-white",
+              'hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold shadow-xs select-none text-white',
               userRole === 'admin'
-                ? "bg-gradient-to-r from-bps-orange to-amber-500 border border-amber-400/50 shadow-orange-500/20"
-                : "bg-gradient-to-r from-bps-green to-emerald-600 border border-emerald-400/50 shadow-emerald-500/20"
+                ? 'bg-gradient-to-r from-pln-blue to-pln-teal border border-sky-400/50 shadow-sky-500/20'
+                : 'bg-gradient-to-r from-pln-green to-emerald-600 border border-emerald-400/50 shadow-emerald-500/20'
             )}
           >
-            <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-            <span>{userRole === 'admin' ? 'ADMINISTRATOR' : 'PEGAWAI BPS'}</span>
+            <span className="w-2 h-2 rounded-full bg-pln-yellow animate-pulse" />
+            <span>{userRole === 'admin' ? 'ADMINISTRATOR' : 'PEGAWAI PLN'}</span>
           </div>
 
           {/* Profile dropdown */}
@@ -216,10 +204,10 @@ export default function Header({
               className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-dark-50 transition-colors border border-transparent hover:border-dark-100"
             >
               <div className={cn(
-                "w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold shadow-sm overflow-hidden ring-1 ring-black/5",
+                'w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold shadow-sm overflow-hidden ring-1 ring-black/5',
                 userRole === 'admin'
-                  ? "bg-gradient-to-br from-bps-blue via-bps-blue-600 to-bps-orange"
-                  : "bg-gradient-to-br from-bps-blue via-bps-teal to-bps-green"
+                  ? 'bg-gradient-to-br from-pln-blue via-pln-blue-600 to-pln-teal'
+                  : 'bg-gradient-to-br from-pln-blue via-pln-teal to-pln-green'
               )}>
                 {editForm.avatar_url ? (
                   <img src={editForm.avatar_url} alt={userName} className="w-full h-full object-cover" />
@@ -229,7 +217,7 @@ export default function Header({
               </div>
               <div className="hidden md:block text-left">
                 <p className="text-xs font-bold text-dark-800 leading-none">{userName}</p>
-                {userBidang && userBidang !== 'Tim Statistik Sosial' && (
+                {userBidang && (
                   <p className="text-[11px] text-dark-400 mt-0.5">{userBidang}</p>
                 )}
               </div>
@@ -240,23 +228,22 @@ export default function Header({
               <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-2xl border border-dark-100 overflow-hidden animate-fade-in z-50">
                 <div className="p-4 border-b border-dark-100 bg-gradient-to-br from-dark-50 to-white">
                   <p className="font-bold text-sm text-dark-800">{userName}</p>
-                  {userBidang && userBidang !== 'Tim Statistik Sosial' && (
+                  {userBidang && (
                     <p className="text-xs text-dark-500 mt-0.5">{userBidang}</p>
                   )}
                   <div className="mt-2 flex items-center gap-1.5">
                     <span className={cn(
-                      "badge text-[10px] font-bold px-2 py-0.5",
+                      'badge text-[10px] font-bold px-2 py-0.5',
                       userRole === 'admin'
-                        ? "bg-bps-orange-100 text-bps-orange-700"
-                        : "bg-bps-green-100 text-bps-green-700"
+                        ? 'bg-pln-blue-100 text-pln-blue-700'
+                        : 'bg-pln-green-100 text-pln-green-700'
                     )}>
-                      {userRole === 'admin' ? '🛡️ Administrator' : '👤 Pegawai BPS'}
+                      {userRole === 'admin' ? '🛡️ Administrator' : '👤 Pegawai PLN'}
                     </span>
                   </div>
                 </div>
 
                 <div className="p-1.5 space-y-0.5">
-                  {/* Tombol Profil Akun Langsung Buka Modal */}
                   <button
                     onClick={() => {
                       loadUserDetails();
@@ -265,13 +252,12 @@ export default function Header({
                     }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-dark-700 hover:bg-dark-50 transition-colors text-left"
                   >
-                    <User className="w-4 h-4 text-bps-blue" />
+                    <User className="w-4 h-4 text-pln-blue" />
                     <span>Profil Akun</span>
                   </button>
 
-                  {/* Tombol Pengaturan Sistem */}
                   <Link
-                    href="/pengaturan?tab=sistem"
+                    href="/pengaturan?tab=profil"
                     onClick={() => setIsProfileOpen(false)}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-dark-700 hover:bg-dark-50 transition-colors"
                   >
@@ -279,7 +265,6 @@ export default function Header({
                     <span>Pengaturan</span>
                   </Link>
 
-                  {/* Tombol Daftar Tim & PJ (Hanya untuk Administrator, tidak muncul pada role User/Pegawai) */}
                   {userRole === 'admin' && (
                     <Link
                       href="/pengaturan?tab=tim"
@@ -287,7 +272,7 @@ export default function Header({
                       className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-dark-700 hover:bg-dark-50 transition-colors"
                     >
                       <Users className="w-4 h-4 text-dark-400" />
-                      <span>Daftar Tim &amp; PJ</span>
+                      <span>Daftar Bidang &amp; PJ</span>
                     </Link>
                   )}
                 </div>
@@ -307,7 +292,7 @@ export default function Header({
         </div>
       </header>
 
-      {/* MODAL PROFIL AKUN (Interaktif untuk Admin & Pegawai) */}
+      {/* MODAL PROFIL AKUN */}
       {isProfileModalOpen && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-slide-in-up overflow-hidden">
@@ -315,10 +300,10 @@ export default function Header({
               <div className="flex items-center gap-3">
                 <div className="relative group">
                   <div className={cn(
-                    "w-12 h-12 rounded-xl flex items-center justify-center text-white text-sm font-bold shadow-sm overflow-hidden ring-2 ring-white",
+                    'w-12 h-12 rounded-xl flex items-center justify-center text-white text-sm font-bold shadow-sm overflow-hidden ring-2 ring-white',
                     userRole === 'admin'
-                      ? "bg-gradient-to-br from-bps-blue via-bps-blue-600 to-bps-orange"
-                      : "bg-gradient-to-br from-bps-blue via-bps-teal to-bps-green"
+                      ? 'bg-gradient-to-br from-pln-blue via-pln-blue-600 to-pln-teal'
+                      : 'bg-gradient-to-br from-pln-blue via-pln-teal to-pln-green'
                   )}>
                     {editForm.avatar_url ? (
                       <img src={editForm.avatar_url} alt={userName} className="w-full h-full object-cover" />
@@ -344,7 +329,7 @@ export default function Header({
                   <button
                     type="button"
                     onClick={() => headerPhotoInputRef.current?.click()}
-                    className="absolute -bottom-1 -right-1 w-5 h-5 rounded-md bg-bps-blue text-white flex items-center justify-center shadow-xs hover:bg-bps-blue-600"
+                    className="absolute -bottom-1 -right-1 w-5 h-5 rounded-md bg-pln-blue text-white flex items-center justify-center shadow-xs hover:bg-pln-blue-600"
                     title="Upload Foto"
                   >
                     <Camera className="w-3 h-3" />
@@ -356,7 +341,7 @@ export default function Header({
                     <button
                       type="button"
                       onClick={() => headerPhotoInputRef.current?.click()}
-                      className="text-[11px] text-bps-blue hover:underline font-semibold"
+                      className="text-[11px] text-pln-blue hover:underline font-semibold"
                     >
                       {editForm.avatar_url ? 'Ganti Foto' : 'Unggah Foto'}
                     </button>
@@ -409,14 +394,14 @@ export default function Header({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="input-label text-xs font-semibold text-dark-700">
-                    NIP Pegawai
+                    NIP / NIPPEG
                   </label>
                   <input
                     type="text"
                     value={editForm.nip}
                     onChange={(e) => setEditForm({ ...editForm, nip: e.target.value })}
                     className="input text-xs font-mono"
-                    placeholder="18 Digit NIP"
+                    placeholder="Nomor Induk Pegawai"
                   />
                 </div>
                 <div>
@@ -426,7 +411,7 @@ export default function Header({
                   <input
                     type="text"
                     readOnly
-                    value={userRole === 'admin' ? 'Administrator' : 'Pegawai'}
+                    value={userRole === 'admin' ? 'Administrator' : 'Pegawai PLN'}
                     className="input text-xs bg-dark-50 text-dark-500 cursor-not-allowed"
                   />
                 </div>
@@ -441,20 +426,20 @@ export default function Header({
                   value={editForm.email}
                   onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
                   className="input text-xs"
-                  placeholder="email@bps.go.id"
+                  placeholder="nama@pln.co.id"
                 />
               </div>
 
               <div>
                 <label className="input-label text-xs font-semibold text-dark-700">
-                  Unit Kerja / Tim
+                  Bidang / Unit Kerja
                 </label>
                 <input
                   type="text"
                   value={editForm.bidang}
                   onChange={(e) => setEditForm({ ...editForm, bidang: e.target.value })}
                   className="input text-xs"
-                  placeholder="Contoh: Subbagian Umum / Tim Sosial"
+                  placeholder="Contoh: Operasi & Pemeliharaan Jaringan"
                 />
               </div>
 
@@ -462,7 +447,7 @@ export default function Header({
                 <Link
                   href="/pengaturan?tab=profil"
                   onClick={() => setIsProfileModalOpen(false)}
-                  className="text-xs text-bps-blue hover:underline font-semibold flex items-center gap-1"
+                  className="text-xs text-pln-blue hover:underline font-semibold flex items-center gap-1"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Pengaturan Lengkap</span>

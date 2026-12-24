@@ -192,14 +192,14 @@ export default function SearchableSelect({
                     className={cn(
                       'w-full flex items-center justify-between gap-3 px-3 py-2 text-left transition-colors',
                       isActive
-                        ? 'bg-bps-blue-50'
+                        ? 'bg-pln-blue-50'
                         : 'hover:bg-dark-50'
                     )}
                   >
                     <span
                       className={cn(
                         'text-xs truncate',
-                        isActive ? 'font-bold text-bps-blue' : 'font-medium text-dark-700'
+                        isActive ? 'font-bold text-pln-blue' : 'font-medium text-dark-700'
                       )}
                     >
                       {o.label}
@@ -210,7 +210,7 @@ export default function SearchableSelect({
                           {o.sub}
                         </span>
                       )}
-                      {isActive && <Check className="w-3.5 h-3.5 text-bps-blue shrink-0" />}
+                      {isActive && <Check className="w-3.5 h-3.5 text-pln-blue shrink-0" />}
                     </span>
                   </button>
                 );

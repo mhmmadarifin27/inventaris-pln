@@ -25,6 +25,7 @@ import StatsCard from '@/components/StatsCard';
 import { mockChartData, mockBarang, mockTransaksiMasuk, mockTransaksiKeluar } from '@/lib/mock-data';
 import type { Barang, TransaksiMasuk, TransaksiKeluar } from '@/types';
 import { formatNumber, formatDateShort, cn } from '@/lib/utils';
+import { useInstansiConfig } from '@/lib/use-instansi-config';
 import {
   fetchAndSyncBarang,
   fetchAndSyncTransaksiKeluar,
@@ -32,6 +33,7 @@ import {
 } from '@/lib/sync-service';
 
 export default function DashboardPage() {
+  const instansi = useInstansiConfig();
   const [currentUser, setCurrentUser] = useState<{
     id: string;
     name: string;
@@ -253,22 +255,22 @@ export default function DashboardPage() {
 
   return (
     <div className="page-enter space-y-6">
-      {/* Institutional BPS Welcome Banner */}
-      <div className="relative rounded-2xl overflow-hidden shadow-xl border border-bps-blue-700/30 bg-gradient-to-r from-[#005AA9] via-[#004887] to-[#E65100] text-white">
-        {/* Glowing Orbs Aksen BPS */}
-        <div className="absolute -top-16 -right-16 w-80 h-80 rounded-full bg-bps-orange/30 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-16 right-1/4 w-72 h-72 rounded-full bg-bps-green/25 blur-3xl pointer-events-none" />
+      {/* Institutional PLN Welcome Banner */}
+      <div className="relative rounded-2xl overflow-hidden shadow-xl border border-pln-blue-700/30 bg-gradient-to-r from-[#003D6B] via-[#0066B3] to-[#008BBF] text-white">
+        {/* Glowing Orbs Aksen PLN */}
+        <div className="absolute -top-16 -right-16 w-80 h-80 rounded-full bg-pln-teal/35 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-16 right-1/4 w-72 h-72 rounded-full bg-pln-yellow/25 blur-3xl pointer-events-none" />
 
-        {/* Pita Aksen Tricolor Resmi BPS */}
-        <div className="h-1.5 w-full bg-gradient-to-r from-bps-blue via-bps-orange to-bps-green" />
+        {/* Pita Aksen PLN */}
+        <div className="h-1.5 w-full bg-gradient-to-r from-pln-blue via-pln-teal to-pln-yellow" />
 
         <div className="p-6 sm:p-7 relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="flex items-start sm:items-center gap-4 sm:gap-5">
-            {/* Logo BPS */}
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-2.5 flex items-center justify-center shadow-xl ring-4 ring-bps-orange/30 flex-shrink-0">
+            {/* Logo PLN */}
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-2 flex items-center justify-center shadow-xl ring-4 ring-pln-yellow/40 flex-shrink-0">
               <img
-                src="/images/logo-bps.svg"
-                alt="Logo Badan Pusat Statistik"
+                src="/images/logo-pln.svg"
+                alt="Logo PT PLN (Persero)"
                 className="w-full h-full object-contain filter drop-shadow-sm"
               />
             </div>
@@ -276,28 +278,28 @@ export default function DashboardPage() {
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[10px] font-extrabold tracking-widest uppercase px-2.5 py-0.5 rounded-full bg-white/20 text-white border border-white/25 backdrop-blur-md">
-                  BADAN PUSAT STATISTIK
+                  {instansi.nama_instansi}
                 </span>
-                <span className="text-[10px] font-extrabold text-amber-300 px-2.5 py-0.5 rounded-full bg-black/25 border border-amber-300/30">
-                  KABUPATEN OKU SELATAN
+                <span className="text-[10px] font-extrabold text-pln-yellow px-2.5 py-0.5 rounded-full bg-black/25 border border-pln-yellow/35">
+                  {instansi.nama_unit}
                 </span>
               </div>
 
               <h1 className="text-xl sm:text-2xl font-black tracking-tight">
-                SIMPAN OKUS · GUDANG PERSEDIAAN BPS
+                {instansi.nama_aplikasi} · GUDANG PERSEDIAAN
               </h1>
-              <p className="text-[11px] font-bold text-amber-200 tracking-wide uppercase">
-                SISTEM INFORMASI MANAJEMEN PERSEDIAAN
+              <p className="text-[11px] font-bold text-pln-yellow tracking-wide uppercase">
+                {instansi.tagline}
               </p>
 
               <p className="text-xs sm:text-sm text-white/90 max-w-2xl leading-relaxed pt-0.5">
                 {isAdmin ? (
                   <>
-                    Selamat datang, <span className="font-bold text-white">{currentUser?.name || 'Administrator'}</span>! Anda berada di mode <span className="font-bold text-amber-300">Admin Persediaan</span> untuk mengelola stok persediaan, input barang masuk, dan persetujuan SPB.
+                    Selamat datang, <span className="font-bold text-white">{currentUser?.name || 'Administrator'}</span>! Anda berada di mode <span className="font-bold text-pln-yellow">Admin Gudang</span> untuk mengelola stok material/ATK, input barang masuk, dan persetujuan SPB.
                   </>
                 ) : (
                   <>
-                    Selamat datang, <span className="font-bold text-white">{currentUser?.name || 'Pegawai BPS'}</span>! Anda berada di mode <span className="font-bold text-emerald-300">Pegawai</span> untuk melihat ketersediaan stok ATK dan mengajukan permintaan barang.
+                    Selamat datang, <span className="font-bold text-white">{currentUser?.name || 'Pegawai PLN'}</span>! Anda berada di mode <span className="font-bold text-emerald-300">Pegawai</span> untuk melihat ketersediaan stok barang &amp; material serta mengajukan permintaan barang.
                   </>
                 )}
               </p>
@@ -310,7 +312,7 @@ export default function DashboardPage() {
               <>
                 <Link
                   href="/transaksi-masuk"
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-bps-green to-bps-green-600 text-white shadow-md hover:brightness-105 transition-all active:scale-95"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-pln-green to-pln-green-600 text-white shadow-md hover:brightness-105 transition-all active:scale-95"
                 >
                   <PlusCircle className="w-4 h-4" />
                   <span>Catat Barang Masuk</span>
@@ -327,7 +329,7 @@ export default function DashboardPage() {
               <>
                 <Link
                   href="/transaksi-keluar"
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-bps-orange to-bps-orange-600 text-white shadow-md hover:brightness-105 transition-all active:scale-95"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-pln-orange to-pln-orange-600 text-white shadow-md hover:brightness-105 transition-all active:scale-95"
                 >
                   <ArrowUpFromLine className="w-4 h-4" />
                   <span>Ajukan Permintaan SPB</span>
@@ -404,12 +406,12 @@ export default function DashboardPage() {
               </div>
               <div className="flex items-center gap-4 text-xs font-semibold">
                 <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 rounded-full bg-bps-blue shadow-xs" />
+                  <div className="w-3 h-3 rounded-full bg-pln-blue shadow-xs" />
                   <span className="text-dark-600">Barang Masuk (Biru)</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 rounded-full bg-bps-orange shadow-xs" />
-                  <span className="text-dark-600">Barang Keluar (Orange)</span>
+                  <div className="w-3 h-3 rounded-full bg-pln-orange shadow-xs" />
+                  <span className="text-dark-600">Barang Keluar (Kuning/Amber)</span>
                 </div>
               </div>
             </div>
@@ -419,12 +421,12 @@ export default function DashboardPage() {
                   <AreaChart data={chartData} margin={{ top: 10, right: 10, bottom: 5, left: -15 }}>
                     <defs>
                       <linearGradient id="gradMasuk" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#005AA9" stopOpacity={0.25} />
-                        <stop offset="95%" stopColor="#005AA9" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#0066B3" stopOpacity={0.25} />
+                        <stop offset="95%" stopColor="#0066B3" stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="gradKeluar" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#F5821F" stopOpacity={0.25} />
-                        <stop offset="95%" stopColor="#F5821F" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#F59E0B" stopOpacity={0.25} />
+                        <stop offset="95%" stopColor="#F59E0B" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
@@ -439,8 +441,8 @@ export default function DashboardPage() {
                         fontSize: '12px',
                       }}
                     />
-                    <Area type="monotone" dataKey="masuk" stroke="#005AA9" strokeWidth={2.5} fill="url(#gradMasuk)" name="Barang Masuk" />
-                    <Area type="monotone" dataKey="keluar" stroke="#F5821F" strokeWidth={2.5} fill="url(#gradKeluar)" name="Barang Keluar" />
+                    <Area type="monotone" dataKey="masuk" stroke="#0066B3" strokeWidth={2.5} fill="url(#gradMasuk)" name="Barang Masuk" />
+                    <Area type="monotone" dataKey="keluar" stroke="#F59E0B" strokeWidth={2.5} fill="url(#gradKeluar)" name="Barang Keluar" />
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
@@ -454,11 +456,11 @@ export default function DashboardPage() {
             <div className="px-5 py-4 border-b border-dark-100 flex items-center justify-between bg-dark-50/40">
               <div>
                 <h2 className="text-base font-bold text-dark-800">Permintaan & Pengeluaran Barang Terbaru</h2>
-                <p className="text-xs text-dark-400 mt-0.5">Daftar permohonan SPB dari seluruh tim pegawai</p>
+                <p className="text-xs text-dark-400 mt-0.5">Daftar permohonan SPB dari seluruh bidang/unit</p>
               </div>
               <Link
                 href="/transaksi-keluar"
-                className="text-xs text-bps-blue font-bold hover:text-bps-blue-700 flex items-center gap-1 transition-colors"
+                className="text-xs text-pln-blue font-bold hover:text-pln-blue-700 flex items-center gap-1 transition-colors"
               >
                 Lihat Semua <ChevronRight className="w-3.5 h-3.5" />
               </Link>
@@ -470,7 +472,7 @@ export default function DashboardPage() {
                     <th>No. Dokumen SPB</th>
                     <th>Tanggal</th>
                     <th>Barang Diminta</th>
-                    <th>Tim Pemohon</th>
+                    <th>Bidang Pemohon</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -478,7 +480,7 @@ export default function DashboardPage() {
                   {transaksiKeluarList.slice(0, 5).map((trx) => (
                     <tr key={trx.id}>
                       <td>
-                        <span className="font-mono text-xs text-bps-blue font-bold">{trx.no_dokumen}</span>
+                        <span className="font-mono text-xs text-pln-blue font-bold">{trx.no_dokumen}</span>
                       </td>
                       <td className="text-xs text-dark-500">{formatDateShort(trx.tanggal)}</td>
                       <td>
@@ -528,7 +530,7 @@ export default function DashboardPage() {
               <StatsCard
                 title="Katalog Barang Tersedia"
                 value={formatNumber(totalBarang)}
-                subtitle="item ATK siap diminta"
+                subtitle="item material & ATK siap diminta"
                 icon={<ShoppingBag className="w-5 h-5 text-white" />}
                 variant="blue"
                 delay={0}
@@ -570,23 +572,23 @@ export default function DashboardPage() {
           {/* Grid Informasi & Pintasan Cepat Pegawai */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Banner Ajukan Permintaan Cepat */}
-            <div className="lg:col-span-1 card p-6 bg-gradient-to-br from-bps-blue-50/70 via-white to-amber-50/40 border border-bps-blue-100 flex flex-col justify-between space-y-4">
+            <div className="lg:col-span-1 card p-6 bg-gradient-to-br from-pln-blue-50/70 via-white to-sky-50/40 border border-pln-blue-100 flex flex-col justify-between space-y-4">
               <div>
-                <div className="w-11 h-11 rounded-2xl bg-bps-blue-100 text-bps-blue flex items-center justify-center mb-3.5 shadow-xs">
+                <div className="w-11 h-11 rounded-2xl bg-pln-blue-100 text-pln-blue flex items-center justify-center mb-3.5 shadow-xs">
                   <ArrowUpFromLine className="w-6 h-6" />
                 </div>
                 <h3 className="text-base font-extrabold text-dark-800">
-                  Butuh ATK untuk Kegiatan?
+                  Butuh Barang atau Material?
                 </h3>
                 <p className="text-xs text-dark-500 leading-relaxed mt-1">
-                  Ajukan Surat Permintaan Barang (SPB) sekarang. Admin gudang akan segera memverifikasi ketersediaan stok fisik di ruang penyimpanan.
+                  Ajukan Surat Permintaan Barang (SPB) sekarang. Admin gudang akan segera memverifikasi ketersediaan stok fisik di gudang PLN.
                 </p>
               </div>
 
               <div className="pt-2">
                 <Link
                   href="/transaksi-keluar"
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-bps-blue hover:bg-bps-blue-700 text-white shadow-sm transition-all active:scale-95"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-pln-blue hover:bg-pln-blue-700 text-white shadow-sm transition-all active:scale-95"
                 >
                   <PlusCircle className="w-4 h-4" />
                   <span>Buat Surat Permintaan Baru</span>
@@ -597,7 +599,7 @@ export default function DashboardPage() {
             {/* Panduan Alur Permintaan Barang */}
             <div className="lg:col-span-2 card p-6 space-y-4">
               <div className="flex items-center gap-2">
-                <Info className="w-4 h-4 text-bps-orange" />
+                <Info className="w-4 h-4 text-pln-orange" />
                 <h3 className="text-sm font-bold text-dark-800 uppercase tracking-wider">
                   Alur Pengajuan & Pengambilan Barang Persediaan
                 </h3>
@@ -605,17 +607,17 @@ export default function DashboardPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-3.5 rounded-xl bg-dark-50 border border-dark-100 space-y-1.5">
-                  <div className="w-7 h-7 rounded-lg bg-bps-blue text-white font-black text-xs flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-lg bg-pln-blue text-white font-black text-xs flex items-center justify-center">
                     1
                   </div>
                   <h4 className="text-xs font-bold text-dark-800">Pilih Barang & Buat SPB</h4>
                   <p className="text-[11px] text-dark-500 leading-relaxed">
-                    Cek sisa stok di katalog barang lalu buat formulir permintaan sesuai kebutuhan tim kerja.
+                    Cek sisa stok di katalog barang lalu buat formulir permintaan sesuai kebutuhan bidang kerja.
                   </p>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-dark-50 border border-dark-100 space-y-1.5">
-                  <div className="w-7 h-7 rounded-lg bg-bps-orange text-white font-black text-xs flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-lg bg-pln-orange text-white font-black text-xs flex items-center justify-center">
                     2
                   </div>
                   <h4 className="text-xs font-bold text-dark-800">Verifikasi Admin Gudang</h4>
@@ -625,12 +627,12 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-dark-50 border border-dark-100 space-y-1.5">
-                  <div className="w-7 h-7 rounded-lg bg-bps-green text-white font-black text-xs flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-lg bg-pln-green text-white font-black text-xs flex items-center justify-center">
                     3
                   </div>
                   <h4 className="text-xs font-bold text-dark-800">Ambil Fisik di Gudang</h4>
                   <p className="text-[11px] text-dark-500 leading-relaxed">
-                    Setelah status Disetujui, ambil fisik barang di ruang persediaan dan cetak bukti tanda terima.
+                    Setelah status Disetujui, ambil fisik barang di gudang dan cetak bukti tanda terima.
                   </p>
                 </div>
               </div>
@@ -646,7 +648,7 @@ export default function DashboardPage() {
               </div>
               <Link
                 href="/transaksi-keluar"
-                className="text-xs text-bps-blue font-bold hover:text-bps-blue-700 flex items-center gap-1 transition-colors"
+                className="text-xs text-pln-blue font-bold hover:text-pln-blue-700 flex items-center gap-1 transition-colors"
               >
                 Lihat Semua SPB <ChevronRight className="w-3.5 h-3.5" />
               </Link>
@@ -658,7 +660,7 @@ export default function DashboardPage() {
                     <th>No. Dokumen SPB</th>
                     <th>Tanggal Permintaan</th>
                     <th>Item Barang yang Diminta</th>
-                    <th>Tim Kerja</th>
+                    <th>Bidang Kerja</th>
                     <th>Status Verifikasi</th>
                   </tr>
                 </thead>
@@ -666,7 +668,7 @@ export default function DashboardPage() {
                   {myRequests.slice(0, 5).map((trx) => (
                     <tr key={trx.id}>
                       <td>
-                        <span className="font-mono text-xs text-bps-blue font-bold">{trx.no_dokumen}</span>
+                        <span className="font-mono text-xs text-pln-blue font-bold">{trx.no_dokumen}</span>
                       </td>
                       <td className="text-xs text-dark-500">{formatDateShort(trx.tanggal)}</td>
                       <td>
@@ -712,7 +714,7 @@ export default function DashboardPage() {
                         <FileText className="w-8 h-8 text-dark-200 mx-auto mb-2" />
                         <p className="text-dark-600 text-xs font-semibold">Belum Ada Pengajuan Surat Permintaan Barang (SPB)</p>
                         <p className="text-dark-400 text-[11px] mt-0.5">
-                          Klik tombol <strong>&quot;Ajukan Permintaan SPB&quot;</strong> di atas untuk meminta perlengkapan ATK tim kerja Anda.
+                          Klik tombol <strong>&quot;Ajukan Permintaan SPB&quot;</strong> di atas untuk meminta perlengkapan atau material bidang kerja Anda.
                         </p>
                       </td>
                     </tr>

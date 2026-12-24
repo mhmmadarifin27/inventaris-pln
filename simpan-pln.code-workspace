@@ -1,12 +1,12 @@
 {
   "folders": [
     {
-      "name": "SIMPAN OKUS — Persediaan BPS",
+      "name": "SIMPAN PLN — Inventaris & Persediaan",
       "path": "."
     }
   ],
   "settings": {
-    "window.title": "SIMPAN OKUS — BPS OKU Selatan",
+    "window.title": "SIMPAN PLN — Inventaris & Persediaan",
     "files.exclude": {
       "**/.git": true,
       "**/.next": true,

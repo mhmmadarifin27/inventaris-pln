@@ -49,48 +49,48 @@ export default function BarangPage() {
   // Form State Tambah/Edit Barang
   const [formNamaBarang, setFormNamaBarang] = useState('');
   const [formKodeBarang, setFormKodeBarang] = useState('');
-  const [formKategori, setFormKategori] = useState('Alat Tulis Kantor');
+  const [formKategori, setFormKategori] = useState('Alat Tulis Kantor & Cetakan');
   const [formSatuan, setFormSatuan] = useState('Buah');
-  const [formLokasi, setFormLokasi] = useState('Gudang ATK');
+  const [formLokasi, setFormLokasi] = useState('Gudang Utama Material');
   const [formStok, setFormStok] = useState(0);
   const [formStokMinimum, setFormStokMinimum] = useState(0);
   const [formDeskripsi, setFormDeskripsi] = useState('');
 
   // Dropdown options
   const [kategoriOptions, setKategoriOptions] = useState<string[]>([
-    'Alat Tulis Kantor',
-    'Peralatan Komputer',
-    'Perlengkapan Rumah Tangga',
-    'Alat Kebersihan',
-    'Perlengkapan Cetakan',
-    'Peralatan Elektronik',
+    'Alat Tulis Kantor & Cetakan',
+    'Material Jaringan & Kabel',
+    'Alat Pengukur & Pembatas (APP)',
+    'Perlengkapan K3 & APD',
+    'Peralatan Komputer & IT',
+    'Perlengkapan Rumah Tangga & Kebersihan',
   ]);
   const [satuanOptions, setSatuanOptions] = useState<string[]>([
     'Buah',
-    'Rim',
-    'Lusin',
-    'Pak',
-    'Dus',
-    'Set',
     'Unit',
-    'Lembar',
+    'Set',
+    'Meter',
     'Roll',
-    'Botol',
+    'Rim',
+    'Pak',
     'Kotak',
+    'Dus',
+    'Lembar',
+    'Pasang',
     'Batang',
-    'Pcs',
   ]);
   const [lokasiOptions, setLokasiOptions] = useState<string[]>([
-    'Gudang Utama',
-    'Gudang ATK',
-    'Rak Server',
-    'Ruang Arsip',
+    'Gudang Utama Material',
+    'Rak APP & Meter',
+    'Rak Kabel & Aksesoris',
+    'Gudang ATK & Arsip',
+    'Ruang K3 & APD',
   ]);
 
   // Modal Detail Barang (untuk User & Admin)
   const [detailItem, setDetailItem] = useState<Barang | null>(null);
 
-  // Modal Permintaan Cepat ATK (khusus Role User)
+  // Modal Permintaan Cepat (khusus Role User)
   const [timList, setTimList] = useState<TimPemohon[]>(() => {
     if (typeof window !== 'undefined') return getStoredTimList();
     return TIM_PEMOHON_LIST;
@@ -103,15 +103,15 @@ export default function BarangPage() {
         try {
           const u = JSON.parse(stored);
           const list = getStoredTimList();
-          if (u.bidang && u.bidang !== 'Tim Statistik Sosial') {
+          if (u.bidang) {
             const m = list.find(t => t.id === u.bidang || t.nama_tim === u.bidang);
             if (m) return m.id;
           }
-          return list[0]?.id || 'tim-umum';
+          return list[0]?.id || 'keuangan-umum';
         } catch {}
       }
     }
-    return 'tim-umum';
+    return 'keuangan-umum';
   });
   const [quickRequestJumlah, setQuickRequestJumlah] = useState(1);
   const [quickRequestKeterangan, setQuickRequestKeterangan] = useState('');
@@ -578,7 +578,7 @@ export default function BarangPage() {
             <span
               className={cn(
                 'text-xs px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider',
-                isUser ? 'bg-bps-blue-50 text-bps-blue border border-bps-blue/20' : 'bg-dark-100 text-dark-700'
+                isUser ? 'bg-pln-blue-50 text-pln-blue border border-pln-blue/20' : 'bg-dark-100 text-dark-700'
               )}
             >
               {isUser ? 'Mode Pegawai' : 'Mode Admin'}
@@ -645,13 +645,13 @@ export default function BarangPage() {
           className={cn(
             'p-3 rounded-xl border text-left transition-all',
             filterStok === ''
-              ? 'bg-bps-blue-50/60 border-bps-blue/40 shadow-xs ring-1 ring-bps-blue/20'
+              ? 'bg-pln-blue-50/60 border-pln-blue/40 shadow-xs ring-1 ring-pln-blue/20'
               : 'bg-white border-dark-100 hover:border-dark-200'
           )}
         >
           <div className="flex items-center justify-between">
             <span className="text-xs text-dark-500 font-medium">Semua Item</span>
-            <Package className="w-4 h-4 text-bps-blue" />
+            <Package className="w-4 h-4 text-pln-blue" />
           </div>
           <p className="text-xl font-bold text-dark-800 mt-1">{barangList.length}</p>
           <p className="text-[11px] text-dark-400">Total persediaan</p>
@@ -773,16 +773,16 @@ export default function BarangPage() {
                       <div className="flex items-center gap-3">
                         <div
                           onClick={() => setDetailItem(item)}
-                          className="w-10 h-10 rounded-xl bg-bps-blue-50/80 border border-bps-blue/10 flex items-center justify-center flex-shrink-0 cursor-pointer hover:bg-bps-blue-100 transition-colors"
+                          className="w-10 h-10 rounded-xl bg-pln-blue-50/80 border border-pln-blue/10 flex items-center justify-center flex-shrink-0 cursor-pointer hover:bg-pln-blue-100 transition-colors"
                           title="Klik untuk melihat detail barang"
                         >
-                          <Package className="w-5 h-5 text-bps-blue" />
+                          <Package className="w-5 h-5 text-pln-blue" />
                         </div>
                         <div>
                           <button
                             type="button"
                             onClick={() => setDetailItem(item)}
-                            className="font-semibold text-dark-800 hover:text-bps-blue transition-colors text-left"
+                            className="font-semibold text-dark-800 hover:text-pln-blue transition-colors text-left"
                           >
                             {item.nama_barang}
                           </button>
@@ -842,9 +842,9 @@ export default function BarangPage() {
                                 setQuickRequestItem(item);
                                 setQuickRequestJumlah(1);
                                 setQuickRequestKeterangan('');
-                                setQuickRequestTim('tim-sosial');
+                                setQuickRequestTim(timList[0]?.id || 'keuangan-umum');
                               }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-bps-blue hover:bg-bps-blue-600 hover:shadow-md transition-all active:scale-95"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-pln-blue hover:bg-pln-blue-600 hover:shadow-md transition-all active:scale-95"
                               title={`Ajukan permintaan barang ${item.nama_barang}`}
                             >
                               <ArrowUpFromLine className="w-3.5 h-3.5" />
@@ -932,7 +932,7 @@ export default function BarangPage() {
                   setItemsPerPage(Number(e.target.value));
                   setCurrentPage(1);
                 }}
-                className="bg-dark-50 border border-dark-200 rounded-md px-2 py-0.5 text-xs text-dark-700 font-medium focus:outline-none focus:border-bps-blue cursor-pointer"
+                className="bg-dark-50 border border-dark-200 rounded-md px-2 py-0.5 text-xs text-dark-700 font-medium focus:outline-none focus:border-pln-blue cursor-pointer"
               >
                 <option value={6}>6</option>
                 <option value={10}>10</option>
@@ -963,7 +963,7 @@ export default function BarangPage() {
                 className={cn(
                   'w-8 h-8 rounded-md text-xs font-semibold transition-all duration-150 flex items-center justify-center',
                   validCurrentPage === pageNum
-                    ? 'bg-bps-blue text-white shadow-sm ring-2 ring-bps-blue/20'
+                    ? 'bg-pln-blue text-white shadow-sm ring-2 ring-pln-blue/20'
                     : 'text-dark-600 hover:bg-dark-50 hover:text-dark-800 active:scale-95'
                 )}
                 title={`Ke Halaman ${pageNum}`}
@@ -993,12 +993,12 @@ export default function BarangPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-slide-in-up">
             <div className="flex items-center justify-between p-5 border-b border-dark-100 sticky top-0 bg-white z-10">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-bps-blue-50 flex items-center justify-center">
-                  <ArrowUpFromLine className="w-5 h-5 text-bps-blue" />
+                <div className="w-9 h-9 rounded-xl bg-pln-blue-50 flex items-center justify-center">
+                  <ArrowUpFromLine className="w-5 h-5 text-pln-blue" />
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-dark-800">Ajukan Permintaan Barang</h2>
-                  <p className="text-xs text-dark-400">Pengajuan cepat untuk Tim Kerja BPS</p>
+                  <p className="text-xs text-dark-400">Pengajuan cepat untuk Bidang / Unit Kerja PLN</p>
                 </div>
               </div>
               <button
@@ -1033,8 +1033,8 @@ export default function BarangPage() {
               </div>
 
               {/* Info Barang yang Diminta */}
-              <div className="p-3.5 bg-bps-blue-50/60 rounded-xl border border-bps-blue/15 flex items-start gap-3">
-                <Package className="w-5 h-5 text-bps-blue flex-shrink-0 mt-0.5" />
+              <div className="p-3.5 bg-pln-blue-50/60 rounded-xl border border-pln-blue/15 flex items-start gap-3">
+                <Package className="w-5 h-5 text-pln-blue flex-shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <h4 className="font-bold text-dark-800 text-sm">{quickRequestItem.nama_barang}</h4>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-dark-500 mt-1">
@@ -1042,7 +1042,7 @@ export default function BarangPage() {
                     <span>Kategori: <strong>{quickRequestItem.kategori?.nama_kategori}</strong></span>
                     <span>Lokasi: <strong>{quickRequestItem.lokasi?.nama_lokasi}</strong></span>
                   </div>
-                  <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-bps-blue/20 text-xs font-semibold text-bps-blue">
+                  <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-pln-blue/20 text-xs font-semibold text-pln-blue">
                     <span>Sisa Stok Tersedia:</span>
                     <strong className="text-dark-800 font-bold">
                       {quickRequestItem.stok} {quickRequestItem.satuan?.nama_satuan}
@@ -1053,7 +1053,7 @@ export default function BarangPage() {
 
               <div>
                 <label className="input-label text-xs font-semibold text-dark-700">
-                  Tim Pemohon BPS <span className="text-red-500">*</span>
+                  Bidang Pemohon PLN <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={quickRequestTim}
@@ -1072,7 +1072,7 @@ export default function BarangPage() {
                 {(() => {
                   const activeTim = timList.find((t) => t.id === quickRequestTim) || timList[0] || TIM_PEMOHON_LIST[2];
                   return (
-                    <div className="mt-2 p-2.5 bg-bps-blue-50/70 rounded-xl border border-bps-blue/20 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs animate-fade-in">
+                    <div className="mt-2 p-2.5 bg-pln-blue-50/70 rounded-xl border border-pln-blue/20 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs animate-fade-in">
                       <div className="flex items-center gap-1.5">
                         <span className="text-dark-500 font-medium">Penanggung Jawab:</span>
                         <span className="font-bold text-dark-800">{formatNamaPJ(activeTim.penanggung_jawab)}</span>
@@ -1113,7 +1113,7 @@ export default function BarangPage() {
                 <textarea
                   value={quickRequestKeterangan}
                   onChange={(e) => setQuickRequestKeterangan(e.target.value)}
-                  placeholder="Contoh: Kebutuhan persiapan pencacahan lapangan Susenas / Sakernas..."
+                  placeholder="Contoh: Kebutuhan pemeliharaan jaringan / pasang baru / operasional kantor..."
                   className="input min-h-[75px] text-xs resize-none"
                 />
               </div>
@@ -1121,7 +1121,7 @@ export default function BarangPage() {
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-dark-100">
                 <Link
                   href={`/transaksi-keluar?barang_id=${quickRequestItem.id}&action=minta`}
-                  className="text-xs text-bps-blue hover:underline font-semibold flex items-center gap-1"
+                  className="text-xs text-pln-blue hover:underline font-semibold flex items-center gap-1"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>Buka di Formulir Lengkap (SPB)</span>
@@ -1155,7 +1155,7 @@ export default function BarangPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-slide-in-up">
             <div className="flex items-center justify-between p-5 border-b border-dark-100 sticky top-0 bg-white z-10">
               <div className="flex items-center gap-2">
-                <Package className="w-5 h-5 text-bps-blue" />
+                <Package className="w-5 h-5 text-pln-blue" />
                 <h2 className="text-base font-bold text-dark-800">Detail Informasi Barang</h2>
               </div>
               <button
@@ -1235,7 +1235,7 @@ export default function BarangPage() {
                     setQuickRequestItem(selected);
                     setQuickRequestJumlah(1);
                     setQuickRequestKeterangan('');
-                    setQuickRequestTim('tim-sosial');
+                    setQuickRequestTim(timList[0]?.id || 'keuangan-umum');
                   }}
                   className="btn-primary text-xs inline-flex items-center gap-1.5"
                 >
@@ -1254,14 +1254,14 @@ export default function BarangPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-slide-in-up">
             <div className="flex items-center justify-between p-5 border-b border-dark-100 sticky top-0 bg-white z-10">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-bps-blue-50 flex items-center justify-center">
-                  <Package className="w-5 h-5 text-bps-blue" />
+                <div className="w-9 h-9 rounded-xl bg-pln-blue-50 flex items-center justify-center">
+                  <Package className="w-5 h-5 text-pln-blue" />
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-dark-800">
                     {editItem ? 'Edit Barang Persediaan' : 'Tambah Barang Baru'}
                   </h2>
-                  <p className="text-xs text-dark-400">Master inventaris gudang BPS OKU Selatan</p>
+                  <p className="text-xs text-dark-400">Master inventaris gudang PT PLN (Persero)</p>
                 </div>
               </div>
               <button

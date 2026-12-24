@@ -1,7 +1,7 @@
 {
-  "name": "simpan-okus",
+  "name": "inventaris-pln",
   "version": "1.0.0",
-  "description": "SIMPAN OKUS - Sistem Informasi Manajemen Persediaan BPS Kab. OKU Selatan",
+  "description": "SIMPAN PLN - Sistem Informasi Manajemen Persediaan PT PLN (Persero)",
   "private": true,
   "scripts": {
     "dev": "next dev",

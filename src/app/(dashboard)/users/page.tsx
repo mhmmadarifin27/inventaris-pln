@@ -61,19 +61,19 @@ export default function UsersPage() {
             if (adminIdx !== -1) {
               cleaned[adminIdx] = {
                 ...cleaned[adminIdx],
-                name: 'Admin Persediaan',
-                email: 'guspitak-pppk@bps.go.id',
-                nip: cleaned[adminIdx].nip || '199003142010011001',
+                name: 'Admin Gudang PLN',
+                email: 'admin@pln.co.id',
+                nip: cleaned[adminIdx].nip || '19920510 201801 1 002',
               };
             }
             const userIdx = cleaned.findIndex((u: UserType) => u.role === 'user');
             if (userIdx !== -1) {
               cleaned[userIdx] = {
                 ...cleaned[userIdx],
-                name: 'Pegawai BPS OKU Selatan',
-                email: 'bps1608@bps.go.id',
+                name: 'Pegawai PLN',
+                email: 'pegawai@pln.co.id',
                 bidang: '',
-                nip: cleaned[userIdx].nip || '199505122018011001',
+                nip: cleaned[userIdx].nip || '19950512 202001 1 001',
               };
             }
             setUsers(cleaned);
@@ -278,10 +278,10 @@ export default function UsersPage() {
     if (resetCandidate.email) {
       const em = resetCandidate.email.toLowerCase();
       passObj[em] = newPassword;
-      if (em === 'bps1608@bps.go.id') passObj['bps1608'] = newPassword;
-      if (em === 'bps1608@bps.go.id') passObj['pegawai'] = newPassword;
-      if (em === 'guspitak-pppk@bps.go.id') passObj['guspitak-pppk'] = newPassword;
-      if (em === 'guspitak-pppk@bps.go.id') passObj['admin'] = newPassword;
+      if (em === 'pegawai@pln.co.id') passObj['pegawai'] = newPassword;
+      if (em === 'pegawai@pln.co.id') passObj['user'] = newPassword;
+      if (em === 'admin@pln.co.id') passObj['admin'] = newPassword;
+      if (em === 'admin@pln.co.id') passObj['gudang'] = newPassword;
     }
     localStorage.setItem('sipersedia_passwords', JSON.stringify(passObj));
 
@@ -362,7 +362,7 @@ export default function UsersPage() {
       {/* Stats Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="card p-4 flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-bps-blue-50 flex items-center justify-center text-bps-blue">
+          <div className="w-11 h-11 rounded-xl bg-pln-blue-50 flex items-center justify-center text-pln-blue">
             <Users className="w-5 h-5" />
           </div>
           <div>
@@ -372,21 +372,21 @@ export default function UsersPage() {
         </div>
 
         <div className="card p-4 flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-bps-orange-50 flex items-center justify-center text-bps-orange">
+          <div className="w-11 h-11 rounded-xl bg-pln-orange-50 flex items-center justify-center text-pln-orange">
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xl font-black text-bps-orange">{adminCount}</p>
+            <p className="text-xl font-black text-pln-orange">{adminCount}</p>
             <p className="text-xs text-dark-400 font-medium">Administrator</p>
           </div>
         </div>
 
         <div className="card p-4 flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-bps-blue-50/70 flex items-center justify-center text-bps-blue-700">
+          <div className="w-11 h-11 rounded-xl bg-pln-blue-50/70 flex items-center justify-center text-pln-blue-700">
             <User className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xl font-black text-bps-blue-700">{userRoleCount}</p>
+            <p className="text-xl font-black text-pln-blue-700">{userRoleCount}</p>
             <p className="text-xs text-dark-400 font-medium">Pegawai (User)</p>
           </div>
         </div>
@@ -468,8 +468,8 @@ export default function UsersPage() {
                       className={cn(
                         'w-12 h-12 rounded-2xl flex items-center justify-center text-white text-sm font-bold shadow-xs overflow-hidden flex-shrink-0 ring-2 ring-white',
                         u.role === 'admin'
-                          ? 'bg-gradient-to-br from-bps-blue via-bps-blue-600 to-bps-orange'
-                          : 'bg-gradient-to-br from-bps-blue via-bps-teal to-bps-green'
+                          ? 'bg-gradient-to-br from-pln-blue via-pln-blue-600 to-pln-orange'
+                          : 'bg-gradient-to-br from-pln-blue via-pln-teal to-pln-green'
                       )}
                     >
                       {u.avatar_url ? (
@@ -488,8 +488,8 @@ export default function UsersPage() {
                     className={cn(
                       'badge text-[10px] font-bold px-2 py-0.5 whitespace-nowrap',
                       u.role === 'admin'
-                        ? 'bg-bps-orange-50 text-bps-orange border border-bps-orange/20'
-                        : 'bg-bps-blue-50 text-bps-blue-700 border border-bps-blue/20'
+                        ? 'bg-pln-orange-50 text-pln-orange border border-pln-orange/20'
+                        : 'bg-pln-blue-50 text-pln-blue-700 border border-pln-blue/20'
                     )}
                   >
                     {u.role === 'admin' ? '🛡️ Admin' : '👤 Pegawai'}
@@ -541,7 +541,7 @@ export default function UsersPage() {
                   onClick={() => handleOpenEdit(u)}
                   className="flex-1 btn-secondary text-xs py-2 inline-flex items-center justify-center gap-1.5 font-semibold"
                 >
-                  <Edit2 className="w-3.5 h-3.5 text-bps-blue" />
+                  <Edit2 className="w-3.5 h-3.5 text-pln-blue" />
                   <span>Edit</span>
                 </button>
                 <button
@@ -585,7 +585,7 @@ export default function UsersPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-slide-in-up">
             <div className="flex items-center justify-between p-5 border-b border-dark-100 sticky top-0 bg-white z-10">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-bps-blue-50 flex items-center justify-center text-bps-blue">
+                <div className="w-8 h-8 rounded-lg bg-pln-blue-50 flex items-center justify-center text-pln-blue">
                   <User className="w-4 h-4" />
                 </div>
                 <div>
@@ -593,7 +593,7 @@ export default function UsersPage() {
                     {editUser ? 'Edit Data Pengguna' : 'Tambah Pengguna Baru'}
                   </h2>
                   <p className="text-[11px] text-dark-400">
-                    {editUser ? `ID: ${editUser.id}` : 'Tambahkan akun administrator atau pegawai BPS'}
+                    {editUser ? `ID: ${editUser.id}` : 'Tambahkan akun administrator atau pegawai PLN'}
                   </p>
                 </div>
               </div>
@@ -614,8 +614,8 @@ export default function UsersPage() {
                     className={cn(
                       'w-16 h-16 rounded-2xl flex items-center justify-center text-white text-xl font-bold shadow-sm overflow-hidden ring-4 ring-white',
                       formData.role === 'admin'
-                        ? 'bg-gradient-to-br from-bps-blue via-bps-blue-600 to-bps-orange'
-                        : 'bg-gradient-to-br from-bps-blue via-bps-teal to-bps-green'
+                        ? 'bg-gradient-to-br from-pln-blue via-pln-blue-600 to-pln-orange'
+                        : 'bg-gradient-to-br from-pln-blue via-pln-teal to-pln-green'
                     )}
                   >
                     {formData.avatar_url ? (
@@ -640,7 +640,7 @@ export default function UsersPage() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="absolute -bottom-1 -right-1 w-6 h-6 rounded-lg bg-bps-blue text-white flex items-center justify-center shadow-md hover:bg-bps-blue-600 transition-colors"
+                    className="absolute -bottom-1 -right-1 w-6 h-6 rounded-lg bg-pln-blue text-white flex items-center justify-center shadow-md hover:bg-pln-blue-600 transition-colors"
                     title="Pilih Foto dari Komputer"
                   >
                     <Camera className="w-3.5 h-3.5" />
@@ -667,7 +667,7 @@ export default function UsersPage() {
                       onClick={() => fileInputRef.current?.click()}
                       className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-dark-200 text-dark-700 hover:bg-dark-50 inline-flex items-center gap-1 shadow-2xs"
                     >
-                      <Upload className="w-3 h-3 text-bps-blue" />
+                      <Upload className="w-3 h-3 text-pln-blue" />
                       <span>{formData.avatar_url ? 'Ganti Foto' : 'Unggah Foto'}</span>
                     </button>
                     {formData.avatar_url && (
@@ -719,18 +719,18 @@ export default function UsersPage() {
                     type="email"
                     required
                     className="input text-xs"
-                    placeholder="nama@bps.go.id"
+                    placeholder="nama@pln.co.id"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   />
                 </div>
               </div>
 
-              {/* ROLE & BIDANG / TIM (BISA DI-EDIT SEPENUHNYA) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-bps-blue-50/40 rounded-xl border border-bps-blue/15">
+              {/* ROLE & BIDANG / UNIT */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-pln-blue-50/40 rounded-xl border border-pln-blue/15">
                 <div>
                   <label className="input-label text-xs font-bold text-dark-800 flex items-center gap-1.5">
-                    <Shield className="w-3.5 h-3.5 text-bps-blue" />
+                    <Shield className="w-3.5 h-3.5 text-pln-blue" />
                     Role / Hak Akses <span className="text-red-500">*</span>
                   </label>
                   <select
@@ -739,26 +739,26 @@ export default function UsersPage() {
                     onChange={(e) => setFormData({ ...formData, role: e.target.value as UserRole })}
                   >
                     <option value="admin">Administrator (Admin Gudang)</option>
-                    <option value="user">Pegawai BPS (User Biasa)</option>
+                    <option value="user">Pegawai PLN (User Biasa)</option>
                   </select>
                   <p className="text-[10px] text-dark-400 mt-1">
                     {formData.role === 'admin'
                       ? '✓ Akses seluruh fitur inventaris, barang masuk/keluar, dan laporan.'
-                      : '✓ Akses katalog dan permohonan pengambilan ATK (SPB).'}
+                      : '✓ Akses katalog dan permohonan pengambilan barang (SPB).'}
                   </p>
                 </div>
 
                 <div>
                   <label className="input-label text-xs font-bold text-dark-800 flex items-center gap-1.5">
-                    <Building2 className="w-3.5 h-3.5 text-bps-blue" />
-                    Bidang / Tim Kerja <span className="text-red-500">*</span>
+                    <Building2 className="w-3.5 h-3.5 text-pln-blue" />
+                    Bidang / Unit Kerja <span className="text-red-500">*</span>
                   </label>
                   <select
                     className="input text-xs bg-white"
                     value={formData.bidang}
                     onChange={(e) => setFormData({ ...formData, bidang: e.target.value })}
                   >
-                    <option value="">- Tanpa Tim / Umum -</option>
+                    <option value="">- Tanpa Bidang / Umum -</option>
                     {timList.map(t => (
                       <option key={t.id} value={t.nama_tim}>
                         {t.nama_tim} — PJ: {t.penanggung_jawab}
@@ -766,7 +766,7 @@ export default function UsersPage() {
                     ))}
                   </select>
                   <p className="text-[10px] text-dark-400 mt-1">
-                    Menentukan unit pemohon persediaan pada dokumen SPB.
+                    Menentukan bidang pemohon persediaan pada dokumen SPB.
                   </p>
                 </div>
               </div>
@@ -779,7 +779,7 @@ export default function UsersPage() {
                   <input
                     type="password"
                     className="input text-xs"
-                    placeholder="Minimal 6 karakter (Default: bps1608)"
+                    placeholder="Minimal 6 karakter (Default: pln123)"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   />
@@ -792,7 +792,7 @@ export default function UsersPage() {
                   <p className="text-xs font-bold text-dark-800">Status Akun Pengguna</p>
                   <p className="text-[11px] text-dark-400">
                     {formData.is_active
-                      ? 'Akun aktif dan diizinkan login ke sistem SIMPAN OKUS.'
+                      ? 'Akun aktif dan diizinkan login ke sistem SIMPAN PLN.'
                       : 'Akun dinonaktifkan sementara dan tidak dapat login.'}
                   </p>
                 </div>
@@ -803,7 +803,7 @@ export default function UsersPage() {
                     checked={formData.is_active}
                     onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
                   />
-                  <div className="w-10 h-5 bg-dark-300 peer-focus:ring-2 peer-focus:ring-bps-blue-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+                  <div className="w-10 h-5 bg-dark-300 peer-focus:ring-2 peer-focus:ring-pln-blue-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
                 </label>
               </div>
 
@@ -925,7 +925,7 @@ export default function UsersPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-dark-400">Unit / Tim Permintaan:</span>
-                  <span className="font-semibold text-bps-blue">{resetCandidate.bidang}</span>
+                  <span className="font-semibold text-pln-blue">{resetCandidate.bidang}</span>
                 </div>
               </div>
 

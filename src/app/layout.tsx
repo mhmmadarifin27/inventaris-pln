@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'SIMPAN OKUS — Sistem Informasi Manajemen Persediaan BPS Kab. OKU Selatan',
-  description: 'SIMPAN OKUS (Sistem Informasi Manajemen Persediaan Ogan Komering Ulu Selatan) Badan Pusat Statistik Kabupaten Ogan Komering Ulu Selatan. Kelola inventaris persediaan, transaksi masuk/keluar, kartu kendali, dan laporan bulanan.',
-  keywords: ['BPS', 'persediaan', 'gudang persediaan', 'SIMPAN OKUS', 'simpan okus', 'inventaris', 'OKU Selatan', 'Ogan Komering Ulu Selatan'],
+  title: 'SIMPAN PLN — Sistem Informasi Manajemen Persediaan PT PLN (Persero)',
+  description: 'SIMPAN PLN (Sistem Informasi Manajemen Persediaan PT PLN (Persero)). Kelola inventaris material & ATK, transaksi masuk/keluar, kartu kendali, dan laporan persediaan bulanan.',
+  keywords: ['PLN', 'PT PLN (Persero)', 'persediaan', 'gudang material', 'SIMPAN PLN', 'inventaris PLN'],
 };
 
 export default function RootLayout({
@@ -14,7 +14,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id">
-      <body className="min-h-screen bg-[#fcfbf9] text-dark-800 antialiased selection:bg-bps-orange selection:text-white">
+      <body className="min-h-screen bg-[#f8fafc] text-dark-800 antialiased selection:bg-pln-blue selection:text-white">
         {children}
       </body>
     </html>

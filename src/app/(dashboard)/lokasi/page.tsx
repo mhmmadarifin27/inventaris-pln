@@ -12,10 +12,11 @@ interface LokasiItem {
 }
 
 const initialLokasi: LokasiItem[] = [
-  { id: 1, nama: 'Gudang Utama', deskripsi: 'Ruang penyimpanan utama lantai 1', jumlah_barang: 2 },
-  { id: 2, nama: 'Gudang ATK', deskripsi: 'Ruang penyimpanan khusus alat tulis kantor', jumlah_barang: 3 },
-  { id: 3, nama: 'Rak Server', deskripsi: 'Tempat penyimpanan peralatan IT', jumlah_barang: 2 },
-  { id: 4, nama: 'Ruang Arsip', deskripsi: 'Ruang penyimpanan dokumen dan cetakan', jumlah_barang: 1 },
+  { id: 1, nama: 'Gudang Utama Material', deskripsi: 'Area penyimpanan material utama PLN', jumlah_barang: 0 },
+  { id: 2, nama: 'Rak APP & Meter', deskripsi: 'Rak penyimpanan kWh meter, MCB, dan segel', jumlah_barang: 0 },
+  { id: 3, nama: 'Rak Kabel & Aksesoris', deskripsi: 'Area penyimpanan kabel, konektor, dan material jaringan', jumlah_barang: 0 },
+  { id: 4, nama: 'Gudang ATK & Arsip', deskripsi: 'Ruang penyimpanan ATK, cetakan, dan dokumen', jumlah_barang: 0 },
+  { id: 5, nama: 'Ruang K3 & APD', deskripsi: 'Tempat penyimpanan perlengkapan keselamatan kerja', jumlah_barang: 0 },
 ];
 
 export default function LokasiPage() {
@@ -170,7 +171,7 @@ export default function LokasiPage() {
             </span>
           </div>
           <p className="text-sm text-dark-400 mt-1">
-            Kelola ruangan dan rak penyimpanan barang persediaan BPS OKU Selatan
+            Kelola ruangan dan rak penyimpanan barang persediaan PT PLN (Persero)
           </p>
         </div>
         {userRole === 'admin' && (
@@ -207,8 +208,8 @@ export default function LokasiPage() {
         {filtered.map((lok) => (
           <div key={lok.id} className="card p-5 hover:shadow-card-hover transition-all">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-bps-teal-50 to-bps-blue-50 flex items-center justify-center flex-shrink-0 border border-bps-teal/15 shadow-xs">
-                <MapPin className="w-6 h-6 text-bps-teal" />
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-pln-teal-50 to-pln-blue-50 flex items-center justify-center flex-shrink-0 border border-pln-teal/15 shadow-xs">
+                <MapPin className="w-6 h-6 text-pln-teal" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
@@ -222,7 +223,7 @@ export default function LokasiPage() {
                     <button
                       type="button"
                       onClick={() => handleOpenEdit(lok)}
-                      className="p-1.5 rounded-lg text-dark-400 hover:bg-bps-blue-50 hover:text-bps-blue transition-colors shadow-xs"
+                      className="p-1.5 rounded-lg text-dark-400 hover:bg-pln-blue-50 hover:text-pln-blue transition-colors shadow-xs"
                       title="Edit Lokasi"
                     >
                       <Edit2 className="w-4 h-4" />
@@ -238,7 +239,7 @@ export default function LokasiPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 mt-3 text-xs text-dark-500 bg-dark-50/80 px-2.5 py-1.5 rounded-lg w-fit">
-                  <Package className="w-3.5 h-3.5 text-bps-teal" />
+                  <Package className="w-3.5 h-3.5 text-pln-teal" />
                   <span className="font-medium">{lok.jumlah_barang} barang tersimpan</span>
                 </div>
               </div>
@@ -261,8 +262,8 @@ export default function LokasiPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-slide-in-up">
             <div className="flex items-center justify-between p-5 border-b border-dark-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-bps-teal-50 flex items-center justify-center">
-                  <MapPin className="w-5 h-5 text-bps-teal" />
+                <div className="w-9 h-9 rounded-xl bg-pln-teal-50 flex items-center justify-center">
+                  <MapPin className="w-5 h-5 text-pln-teal" />
                 </div>
                 <h2 className="text-lg font-bold text-dark-800">
                   {editItem ? 'Edit Lokasi' : 'Tambah Lokasi Baru'}

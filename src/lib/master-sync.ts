@@ -1,7 +1,9 @@
 // ==========================================
-// SIPERSEDIA — Sinkronisasi Master Data (kategori, satuan, lokasi, tim)
+// SIMPAN PLN — Sinkronisasi Master Data (kategori, satuan, lokasi, tim, instansi)
 // Daftar master diambil/didorong ke Supabase agar sama di semua perangkat.
 // ==========================================
+
+import { saveStoredInstansiConfig, getStoredInstansiConfig, type InstansiConfig } from '@/types';
 
 export type MasterTipe = 'kategori' | 'satuan' | 'lokasi' | 'tim';
 
@@ -89,6 +91,39 @@ export async function deleteMasterItem(tipe: MasterTipe, opts: { nama?: string; 
   }
 }
 
+export async function syncInstansiConfig(): Promise<InstansiConfig | null> {
+  if (typeof window === 'undefined') return null;
+  try {
+    const res = await fetch('/api/instansi-config', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (json.data) {
+      return saveStoredInstansiConfig(json.data);
+    }
+    // Cloud belum punya konfigurasi instansi → dorong konfigurasi lokal saat ini
+    const localCfg = getStoredInstansiConfig();
+    await pushInstansiConfig(localCfg);
+    return localCfg;
+  } catch (e) {
+    console.warn('[MasterSync] Gagal sinkronisasi konfigurasi instansi:', e);
+    return null;
+  }
+}
+
+export async function pushInstansiConfig(config: InstansiConfig): Promise<boolean> {
+  try {
+    const res = await fetch('/api/instansi-config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config),
+    });
+    return res.ok;
+  } catch (e) {
+    console.warn('[MasterSync] Gagal menyimpan konfigurasi instansi ke cloud:', e);
+    return false;
+  }
+}
+
 /**
  * Sinkronisasi awal aplikasi (dipanggil saat dashboard dibuka):
  * - Bila cloud berisi daftar → cache lokal diperbarui (semua perangkat seragam).
@@ -97,6 +132,8 @@ export async function deleteMasterItem(tipe: MasterTipe, opts: { nama?: string; 
 export async function syncAllMasterData(): Promise<void> {
   if (typeof window === 'undefined') return;
   const tipes: MasterTipe[] = ['kategori', 'satuan', 'lokasi', 'tim'];
+
+  await syncInstansiConfig();
 
   for (const tipe of tipes) {
     try {

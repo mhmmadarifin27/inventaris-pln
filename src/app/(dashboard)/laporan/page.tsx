@@ -2,24 +2,60 @@
 
 import { useState, useEffect } from 'react';
 import {
-  FileBarChart, Printer, Edit2, Check,
-  Package, ArrowDownToLine, ArrowUpFromLine, Wallet, X, Layers, Users, ShieldCheck,
+  FileBarChart, Printer, Check,
+  Package, ArrowDownToLine, ArrowUpFromLine, Wallet, X, Layers, Users,
 } from 'lucide-react';
-import { type RekapitulasiAgustusItem } from '@/lib/data-rekapitulasi-agustus';
 import { mockBarang, mockTransaksiMasuk, mockTransaksiKeluar } from '@/lib/mock-data';
-import type { Barang, TransaksiMasuk, TransaksiKeluar } from '@/types';
+import {
+  TIM_PEMOHON_LIST,
+  getStoredTimList,
+  type Barang,
+  type TransaksiMasuk,
+  type TransaksiKeluar,
+  type RekapitulasiReportItem,
+  type TimPemohon,
+} from '@/types';
 import { cn, formatNumber, getMonthName, getTeksBeritaAcaraOpname, formatTanggalTandaTangan, getAvailableYears, getStoredCustomYears, saveCustomYear } from '@/lib/utils';
 import KopSurat from '@/components/KopSurat';
+import { useInstansiConfig } from '@/lib/use-instansi-config';
 import {
   fetchAndSyncBarang,
   fetchAndSyncTransaksiKeluar,
   fetchAndSyncTransaksiMasuk,
 } from '@/lib/sync-service';
 
+function getShortTimLabel(namaTim: string): string {
+  const lower = namaTim.toLowerCase();
+  if (lower.includes('manajemen')) return 'Manajemen';
+  if (lower.includes('keuangan') || lower.includes('umum')) return 'Keu & Umum';
+  if (lower.includes('perencanaan')) return 'Perencanaan';
+  if (lower.includes('jaringan') || lower.includes('operasi')) return 'Jaringan';
+  if (lower.includes('konstruksi')) return 'Konstruksi';
+  if (lower.includes('transaksi energi') || lower.includes('(te)')) return 'Trans. Energi';
+  if (lower.includes('pelayanan')) return 'Pelayanan';
+  if (lower.includes('k3l')) return 'K3L';
+  return namaTim.length > 14 ? `${namaTim.slice(0, 12)}…` : namaTim;
+}
+
+function resolveTimId(trx: TransaksiKeluar, timList: TimPemohon[]): string | null {
+  const rawId = (trx.tim_pemohon || '').trim().toLowerCase();
+  const rawName = (trx.nama_tim || '').trim().toLowerCase();
+  const byId = timList.find(t => String(t.id).toLowerCase() === rawId);
+  if (byId) return String(byId.id);
+  const byName = timList.find(t => t.nama_tim.trim().toLowerCase() === rawName);
+  if (byName) return String(byName.id);
+  const byPartial = timList.find(t => rawName && t.nama_tim.toLowerCase().includes(rawName));
+  return byPartial ? String(byPartial.id) : null;
+}
+
 export default function LaporanPage() {
-  // Default difokuskan ke Bulan Berjalan (Oktober 2026)
-  const [bulan, setBulan] = useState(10);
-  const [tahun, setTahun] = useState(2026);
+  const instansi = useInstansiConfig();
+  const [timList, setTimList] = useState<TimPemohon[]>(() => {
+    if (typeof window !== 'undefined') return getStoredTimList();
+    return TIM_PEMOHON_LIST;
+  });
+  const [bulan, setBulan] = useState(() => new Date().getMonth() + 1);
+  const [tahun, setTahun] = useState(() => new Date().getFullYear());
   const [activeTab, setActiveTab] = useState<'opname' | 'tim'>('opname');
   const [showPreview, setShowPreview] = useState(false);
   const [toastNotification, setToastNotification] = useState<string | null>(null);
@@ -100,17 +136,24 @@ export default function LaporanPage() {
     const handleCustomYears = () => {
       setCustomYears(getStoredCustomYears());
     };
+    const handleTimUpdate = () => {
+      setTimList(getStoredTimList());
+    };
     window.addEventListener('customYearsUpdated', handleCustomYears);
+    window.addEventListener('timListUpdated', handleTimUpdate);
     window.addEventListener('storage', handleCustomYears);
+    window.addEventListener('storage', handleTimUpdate);
 
     return () => {
       window.removeEventListener('customYearsUpdated', handleCustomYears);
+      window.removeEventListener('timListUpdated', handleTimUpdate);
       window.removeEventListener('storage', handleCustomYears);
+      window.removeEventListener('storage', handleTimUpdate);
     };
   }, []);
 
   // Hitung Data Rekapitulasi secara real-time dari mutasi transaksi aktif
-  const getComputedReportData = (targetBulan: number, targetTahun: number): RekapitulasiAgustusItem[] => {
+  const getComputedReportData = (targetBulan: number, targetTahun: number): RekapitulasiReportItem[] => {
     const parseYearMonth = (tgl: string): { y: number; m: number } | null => {
       if (!tgl) return null;
       const clean = tgl.split('T')[0];
@@ -148,7 +191,8 @@ export default function LaporanPage() {
         let keluar = 0;
         let rusak = 0;
         let usang = 0;
-        const tim = { umum: 0, sosial: 0, ipds: 0, pertanian: 0, distribusi: 0, neraca: 0, pek: 0 };
+        const perTim: Record<string, number> = {};
+        timList.forEach(t => { perTim[String(t.id)] = 0; });
 
         // Transaksi masuk dari database / form
         transaksiMasukList.forEach(t => {
@@ -161,13 +205,13 @@ export default function LaporanPage() {
               if (isMatch) {
                 const qty = Number(itm.jumlah) || 0;
                 if (t.sumber === 'Pembelian') beli += qty;
-                else transfer += qty; // 'Dari Provinsi' atau 'Transfer Masuk'
+                else transfer += qty;
               }
             });
           }
         });
 
-        // Transaksi keluar dari database / form (hanya yang sudah disetujui / status bukan pending/rejected)
+        // Transaksi keluar dari database / form (hanya yang sudah disetujui)
         transaksiKeluarList.forEach(t => {
           if (t.status === 'pending' || t.status === 'rejected') return;
           if (matchesMonthYear(t.tanggal, m, y)) {
@@ -183,20 +227,16 @@ export default function LaporanPage() {
                 if (jns === 'rusak') rusak += qty;
                 else if (jns === 'usang') usang += qty;
 
-                const timName = (t.tim_pemohon || t.nama_tim || '').toLowerCase();
-                if (timName.includes('umum')) tim.umum += qty;
-                else if (timName.includes('sosial')) tim.sosial += qty;
-                else if (timName.includes('ipds')) tim.ipds += qty;
-                else if (timName.includes('tani') || timName.includes('pertanian')) tim.pertanian += qty;
-                else if (timName.includes('dist')) tim.distribusi += qty;
-                else if (timName.includes('neraca') || timName.includes('nerwilis')) tim.neraca += qty;
-                else if (timName.includes('pek') || timName.includes('ktip')) tim.pek += qty;
+                const matchedTimId = resolveTimId(t, timList);
+                if (matchedTimId) {
+                  perTim[matchedTimId] = (perTim[matchedTimId] || 0) + qty;
+                }
               }
             });
           }
         });
 
-        return { beli, transfer, keluar, rusak, usang, tim };
+        return { beli, transfer, keluar, rusak, usang, perTim };
       };
 
       // Saldo Awal: seluruh transaksi masuk dikurangi keluar sebelum periode target
@@ -239,29 +279,27 @@ export default function LaporanPage() {
       const pengeluaran = curMutasi.keluar;
       const barangRusak = curMutasi.rusak;
       const barangUsang = curMutasi.usang;
-      const timDist = curMutasi.tim;
+      const perTim = curMutasi.perTim;
 
-      // Rumus resmi BPS: Total Persediaan = Saldo Awal + Pembelian + Transfer Masuk - Pengeluaran
+      // Rumus Persediaan: Total Persediaan = Saldo Awal + Pembelian + Transfer Masuk - Pengeluaran
       const total = Math.max(0, saldoAwal + pembelian + transferMasuk - pengeluaran);
 
       return {
         no: i + 1,
         uraian_barang: b.nama_barang,
         satuan: b.satuan?.nama_satuan || 'Buah',
-        saldo_juli: saldoAwal, // Menyimpan nilai saldo awal periode
+        saldo_awal: saldoAwal,
         pembelian,
         transfer_masuk: transferMasuk,
         pengeluaran,
         total_persediaan: total,
         barang_rusak: barangRusak,
         barang_usang: barangUsang,
-        tim: {
-          ...timDist,
-          sisa: total,
-        },
+        perTim,
+        sisa: total,
       };
     })
-      .filter(item => item.saldo_juli > 0 || item.pembelian > 0 || item.transfer_masuk > 0 || item.pengeluaran > 0 || item.total_persediaan > 0)
+      .filter(item => item.saldo_awal > 0 || item.pembelian > 0 || item.transfer_masuk > 0 || item.pengeluaran > 0 || item.total_persediaan > 0)
       .map((item, idx) => ({
         ...item,
         no: idx + 1,
@@ -269,11 +307,11 @@ export default function LaporanPage() {
   };
 
   // Data Rekapitulasi State
-  const [reportData, setReportData] = useState<RekapitulasiAgustusItem[]>([]);
+  const [reportData, setReportData] = useState<RekapitulasiReportItem[]>([]);
 
   useEffect(() => {
     setReportData(getComputedReportData(bulan, tahun));
-  }, [bulan, tahun, barangList, transaksiMasukList, transaksiKeluarList]);
+  }, [bulan, tahun, barangList, transaksiMasukList, transaksiKeluarList, timList]);
 
   // Handler jika ganti bulan
   const handleBulanChange = (newBulan: number) => {
@@ -322,10 +360,10 @@ export default function LaporanPage() {
     setTimeout(() => setToastNotification(null), 3000);
   };
 
-  // ponytail: barang tampil jika ada saldo awal, transaksi masuk/keluar pada periode ini, atau sisa persediaan fisik
+  // barang tampil jika ada saldo awal, transaksi masuk/keluar pada periode ini, atau sisa persediaan fisik
   const activeReportData = reportData
     .filter((item) =>
-      Number(item.saldo_juli || 0) > 0 ||
+      Number(item.saldo_awal || 0) > 0 ||
       Number(item.pembelian || 0) > 0 ||
       Number(item.transfer_masuk || 0) > 0 ||
       Number(item.pengeluaran || 0) > 0 ||
@@ -334,7 +372,7 @@ export default function LaporanPage() {
     .map((item, idx) => ({ ...item, no: idx + 1 }));
 
   // Ringkasan Total bersumber dari activeReportData
-  const totalSaldoAwal = activeReportData.reduce((s, i) => s + (i.saldo_juli || 0), 0);
+  const totalSaldoAwal = activeReportData.reduce((s, i) => s + (i.saldo_awal || 0), 0);
   const totalPembelian = activeReportData.reduce((s, i) => s + (i.pembelian || 0), 0);
   const totalTransferMasuk = activeReportData.reduce((s, i) => s + (i.transfer_masuk || 0), 0);
   const totalPengeluaran = activeReportData.reduce((s, i) => s + (i.pengeluaran || 0), 0);
@@ -403,7 +441,7 @@ export default function LaporanPage() {
                 <select
                   value={bulan}
                   onChange={(e) => handleBulanChange(Number(e.target.value))}
-                  className="input w-52 font-semibold text-bps-blue"
+                  className="input w-52 font-semibold text-pln-blue"
                 >
                   {Array.from({ length: 12 }, (_, i) => (
                     <option key={i + 1} value={i + 1}>
@@ -422,7 +460,7 @@ export default function LaporanPage() {
                   {availableYears.map(y => (
                     <option key={y} value={y}>{y}</option>
                   ))}
-                  <option value="custom" className="font-bold text-bps-blue">
+                  <option value="custom" className="font-bold text-pln-blue">
                     + Tambah Tahun Lain...
                   </option>
                 </select>
@@ -443,7 +481,7 @@ export default function LaporanPage() {
                 className={cn(
                   'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all',
                   activeTab === 'opname'
-                    ? 'bg-white text-bps-blue shadow-sm'
+                    ? 'bg-white text-pln-blue shadow-sm'
                     : 'text-dark-500 hover:text-dark-800'
                 )}
               >
@@ -455,29 +493,29 @@ export default function LaporanPage() {
                 className={cn(
                   'flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all',
                   activeTab === 'tim'
-                    ? 'bg-white text-bps-blue shadow-sm'
+                    ? 'bg-white text-pln-blue shadow-sm'
                     : 'text-dark-500 hover:text-dark-800'
                 )}
               >
                 <Users className="w-3.5 h-3.5" />
-                Rekapitulasi per Tim (Sakernas/Susenas)
+                Rekapitulasi per Bidang / Unit
               </button>
             </div>
           </div>
 
-          <div className="bg-bps-blue-50 border border-bps-blue-200 rounded-lg p-3 text-xs text-bps-blue-800 flex items-center justify-between">
+          <div className="bg-pln-blue-50 border border-pln-blue-200 rounded-lg p-3 text-xs text-pln-blue-800 flex items-center justify-between">
             <span>
-              ℹ️ Menampilkan <strong>{activeReportData.length} item barang</strong> resmi dari Rekapitulasi Persediaan BPS Kabupaten OKU Selatan — Periode <strong>{getMonthName(bulan)} {tahun}</strong>.
+              ℹ️ Menampilkan <strong>{activeReportData.length} item barang</strong> dari Rekapitulasi Persediaan {instansi.nama_instansi} ({instansi.nama_unit}) — Periode <strong>{getMonthName(bulan)} {tahun}</strong>.
             </span>
-            <span className="font-semibold text-bps-blue">Status: Sinkron &amp; Terverifikasi</span>
+            <span className="font-semibold text-pln-blue">Status: Sinkron &amp; Terverifikasi</span>
           </div>
         </div>
 
         {/* Summary stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="card p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-bps-blue-50 flex items-center justify-center">
-              <Package className="w-5 h-5 text-bps-blue" />
+            <div className="w-10 h-10 rounded-lg bg-pln-teal-50 flex items-center justify-center">
+              <Package className="w-5 h-5 text-pln-blue" />
             </div>
             <div>
               <p className="text-xl font-bold text-dark-800">{reportData.length}</p>
@@ -485,26 +523,26 @@ export default function LaporanPage() {
             </div>
           </div>
           <div className="card p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-bps-green-50 flex items-center justify-center">
-              <ArrowDownToLine className="w-5 h-5 text-bps-green" />
+            <div className="w-10 h-10 rounded-lg bg-pln-teal-50 flex items-center justify-center">
+              <ArrowDownToLine className="w-5 h-5 text-pln-green" />
             </div>
             <div>
-              <p className="text-xl font-bold text-bps-green">{totalPembelian + totalTransferMasuk}</p>
+              <p className="text-xl font-bold text-pln-green">{totalPembelian + totalTransferMasuk}</p>
               <p className="text-xs text-dark-400">Total Masuk ({getMonthName(bulan)})</p>
             </div>
           </div>
           <div className="card p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-bps-orange-50 flex items-center justify-center">
-              <ArrowUpFromLine className="w-5 h-5 text-bps-orange" />
+            <div className="w-10 h-10 rounded-lg bg-pln-teal-50 flex items-center justify-center">
+              <ArrowUpFromLine className="w-5 h-5 text-pln-orange" />
             </div>
             <div>
-              <p className="text-xl font-bold text-bps-orange">{totalPengeluaran}</p>
+              <p className="text-xl font-bold text-pln-orange">{totalPengeluaran}</p>
               <p className="text-xs text-dark-400">Total Pengeluaran</p>
             </div>
           </div>
           <div className="card p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-bps-teal-50 flex items-center justify-center">
-              <Wallet className="w-5 h-5 text-bps-teal" />
+            <div className="w-10 h-10 rounded-lg bg-pln-teal-50 flex items-center justify-center">
+              <Wallet className="w-5 h-5 text-pln-teal" />
             </div>
             <div>
               <p className="text-xl font-bold text-dark-800">{formatNumber(totalPersediaan)}</p>
@@ -541,9 +579,9 @@ export default function LaporanPage() {
                     <th>Uraian Barang</th>
                     <th className="text-center w-24">Satuan</th>
                     <th className="text-center w-28">{getSaldoAwalHeader(bulan, tahun)}</th>
-                    <th className="text-center w-24 text-bps-blue-700">Pembelian</th>
-                    <th className="text-center w-24 text-bps-green-700">Transfer Masuk</th>
-                    <th className="text-center w-24 text-bps-orange-700">Pengeluaran</th>
+                    <th className="text-center w-24 text-pln-blue-700">Pembelian</th>
+                    <th className="text-center w-24 text-pln-green-700">Transfer Masuk</th>
+                    <th className="text-center w-24 text-pln-orange-700">Pengeluaran</th>
                     <th className="text-center w-28 font-bold">Total Persediaan</th>
                     <th className="text-center w-20">Rusak</th>
                     <th className="text-center w-20">Usang</th>
@@ -551,28 +589,28 @@ export default function LaporanPage() {
                 </thead>
                 <tbody>
                   {activeReportData.map((item, idx) => (
-                    <tr key={idx} className={item.pengeluaran > 0 ? 'bg-bps-orange-50/20' : ''}>
+                    <tr key={idx} className={item.pengeluaran > 0 ? 'bg-pln-orange-50/20' : ''}>
                       <td className="text-center text-dark-400 text-xs font-semibold">{item.no}</td>
                       <td className="font-medium text-dark-800 text-xs">{item.uraian_barang}</td>
                       <td className="text-center text-dark-600 text-xs">{item.satuan}</td>
 
                       {/* Saldo Awal */}
                       <td className="text-center text-xs font-medium">
-                        {item.saldo_juli || '-'}
+                        {item.saldo_awal || '-'}
                       </td>
 
                       {/* Pembelian */}
-                      <td className="text-center text-xs text-bps-blue font-semibold">
+                      <td className="text-center text-xs text-pln-green font-semibold">
                         {item.pembelian || '-'}
                       </td>
 
                       {/* Transfer Masuk */}
-                      <td className="text-center text-xs text-bps-green font-semibold">
+                      <td className="text-center text-xs text-pln-green font-semibold">
                         {item.transfer_masuk || '-'}
                       </td>
 
                       {/* Pengeluaran */}
-                      <td className="text-center text-xs text-bps-orange font-bold">
+                      <td className="text-center text-xs text-pln-orange font-bold">
                         {item.pengeluaran || '-'}
                       </td>
 
@@ -597,9 +635,9 @@ export default function LaporanPage() {
                   <tr>
                     <td colSpan={3} className="text-right px-4 py-2 text-dark-700">TOTAL</td>
                     <td className="text-center px-2 py-2">{formatNumber(totalSaldoAwal)}</td>
-                    <td className="text-center px-2 py-2 text-bps-blue">{formatNumber(totalPembelian)}</td>
-                    <td className="text-center px-2 py-2 text-bps-green">{formatNumber(totalTransferMasuk)}</td>
-                    <td className="text-center px-2 py-2 text-bps-orange">{formatNumber(totalPengeluaran)}</td>
+                    <td className="text-center px-2 py-2 text-pln-blue">{formatNumber(totalPembelian)}</td>
+                    <td className="text-center px-2 py-2 text-pln-green">{formatNumber(totalTransferMasuk)}</td>
+                    <td className="text-center px-2 py-2 text-pln-orange">{formatNumber(totalPengeluaran)}</td>
                     <td className="text-center px-2 py-2 text-dark-900 font-extrabold">{formatNumber(totalPersediaan)}</td>
                     <td className="text-center px-2 py-2 text-dark-500">{totalRusak}</td>
                     <td className="text-center px-2 py-2 text-dark-500">{totalUsang}</td>
@@ -610,21 +648,21 @@ export default function LaporanPage() {
           </div>
         )}
 
-        {/* TAB 2: Rincian Pengeluaran per Tim Kerja (Format Excel Mbak Guspita Sakernas/Susenas SE) */}
+        {/* TAB 2: Rincian Pengeluaran per Bidang / Unit PLN */}
         {activeTab === 'tim' && (
           <div className="card overflow-hidden">
             <div className="px-5 py-4 border-b border-dark-100 flex items-center justify-between flex-wrap gap-2">
               <div>
                 <h2 className="text-base font-bold text-dark-800">
-                  Rekapitulasi Pengeluaran Barang per Tim — {getMonthName(bulan)} {tahun}
+                  Rekapitulasi Pengeluaran Barang per Bidang — {getMonthName(bulan)} {tahun}
                 </h2>
                 <p className="text-xs text-dark-400 mt-0.5">
-                  Distribusi pemakaian barang untuk kegiatan Sakernas, Susenas, SE, dan Operasional Rutin
+                  Distribusi pemakaian barang &amp; material per bidang kerja {instansi.nama_instansi}
                 </p>
               </div>
               <button onClick={() => setShowPreview(true)} className="btn-primary text-xs py-1.5 px-3">
                 <Printer className="w-3.5 h-3.5" />
-                Cetak Rekapitulasi Tim
+                Cetak Rekapitulasi Bidang
               </button>
             </div>
 
@@ -634,40 +672,36 @@ export default function LaporanPage() {
                   <tr>
                     <th rowSpan={2} className="w-10 text-center">No</th>
                     <th rowSpan={2}>Uraian Barang</th>
-                    <th rowSpan={2} className="text-center text-bps-orange-700 bg-bps-orange-50/50">Total Keluar</th>
-                    <th colSpan={7} className="text-center bg-bps-blue-50/50 text-bps-blue-800">
-                      Rincian Alokasi per Tim Kerja
+                    <th rowSpan={2} className="text-center text-pln-orange-700 bg-pln-orange-50/50">Total Keluar</th>
+                    <th colSpan={Math.max(timList.length, 1)} className="text-center bg-pln-blue-50/50 text-pln-blue-800">
+                      Rincian Alokasi per Bidang / Unit Kerja
                     </th>
                     <th rowSpan={2} className="text-center w-20">Satuan</th>
                     <th rowSpan={2} className="text-center w-16">Sisa</th>
                   </tr>
                   <tr>
-                    <th className="text-center text-dark-700">Subbag Umum</th>
-                    <th className="text-center text-dark-700">Sosial</th>
-                    <th className="text-center text-dark-700">IPDS</th>
-                    <th className="text-center text-dark-700">Pertanian</th>
-                    <th className="text-center text-dark-700">Distribusi</th>
-                    <th className="text-center text-dark-700">Neraca</th>
-                    <th className="text-center text-dark-700">PEK/KTIP</th>
+                    {timList.map((t) => (
+                      <th key={t.id} className="text-center text-dark-700 whitespace-nowrap" title={t.nama_tim}>
+                        {getShortTimLabel(t.nama_tim)}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
                   {activeReportData.map((item, idx) => (
-                    <tr key={idx} className={item.pengeluaran > 0 ? 'bg-bps-blue-50/10' : ''}>
+                    <tr key={idx} className={item.pengeluaran > 0 ? 'bg-pln-blue-50/10' : ''}>
                       <td className="text-center text-dark-400 text-xs">{item.no}</td>
                       <td className="font-medium text-dark-800 text-xs">{item.uraian_barang}</td>
-                      <td className="text-center font-bold text-bps-orange text-xs bg-bps-orange-50/30">
+                      <td className="text-center font-bold text-pln-orange text-xs bg-pln-orange-50/30">
                         {item.pengeluaran > 0 ? item.pengeluaran : '-'}
                       </td>
-                      <td className="text-center text-xs text-dark-600">{item.tim?.umum || '-'}</td>
-                      <td className="text-center text-xs text-dark-600">{item.tim?.sosial || '-'}</td>
-                      <td className="text-center text-xs text-dark-600">{item.tim?.ipds || '-'}</td>
-                      <td className="text-center text-xs text-dark-600">{item.tim?.pertanian || '-'}</td>
-                      <td className="text-center text-xs text-dark-600">{item.tim?.distribusi || '-'}</td>
-                      <td className="text-center text-xs text-dark-600">{item.tim?.neraca || '-'}</td>
-                      <td className="text-center text-xs text-dark-600">{item.tim?.pek || '-'}</td>
+                      {timList.map((t) => (
+                        <td key={t.id} className="text-center text-xs text-dark-600">
+                          {item.perTim?.[String(t.id)] || '-'}
+                        </td>
+                      ))}
                       <td className="text-center text-xs text-dark-500">{item.satuan}</td>
-                      <td className="text-center text-xs font-semibold text-dark-700">{item.tim?.sisa || '-'}</td>
+                      <td className="text-center text-xs font-semibold text-dark-700">{item.sisa || '-'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -677,13 +711,13 @@ export default function LaporanPage() {
         )}
       </div>
 
-      {/* Modal Preview Cetak — Sesuai Format File 1 Gambar Dokumen Mbak Guspita */}
+      {/* Modal Preview Cetak Berita Acara & Rekapitulasi Bidang */}
       {showPreview && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] overflow-y-auto animate-slide-in-up">
             <div className="flex items-center justify-between p-4 border-b border-dark-100 no-print sticky top-0 bg-white z-10">
               <div className="flex items-center gap-2">
-                <FileBarChart className="w-5 h-5 text-bps-blue" />
+                <FileBarChart className="w-5 h-5 text-pln-blue" />
                 <h2 className="text-base font-bold text-dark-800">
                   {activeTab === 'opname'
                     ? 'Preview Cetak: Berita Acara Hasil Opname Phisik Persediaan'
@@ -697,7 +731,7 @@ export default function LaporanPage() {
                     type="date"
                     value={tglCetakDokumen}
                     onChange={(e) => setTglCetakDokumen(e.target.value)}
-                    className="text-xs bg-white border border-dark-300 rounded px-1.5 py-0.5 text-dark-800 focus:outline-none focus:ring-1 focus:ring-bps-blue"
+                    className="text-xs bg-white border border-dark-300 rounded px-1.5 py-0.5 text-dark-800 focus:outline-none focus:ring-1 focus:ring-pln-blue"
                     title="Pilih tanggal cetak (hari dan tanggal pada dokumen akan menyesuaikan otomatis)"
                   />
                 </div>
@@ -841,7 +875,7 @@ export default function LaporanPage() {
                         <td style={{ whiteSpace: 'nowrap', overflow: 'hidden' }} className="border border-black px-1 py-1 text-center font-medium">{item.no}</td>
                         <td style={{ overflowWrap: 'break-word', wordBreak: 'break-word' }} className="border border-black px-1.5 py-1 text-left font-medium">{item.uraian_barang}</td>
                         <td style={{ whiteSpace: 'nowrap', overflow: 'hidden' }} className="border border-black px-1 py-1 text-center">{item.satuan}</td>
-                        <td style={{ whiteSpace: 'nowrap', overflow: 'hidden' }} className="border border-black px-1 py-1 text-center">{item.saldo_juli || '-'}</td>
+                        <td style={{ whiteSpace: 'nowrap', overflow: 'hidden' }} className="border border-black px-1 py-1 text-center">{item.saldo_awal || '-'}</td>
                         <td style={{ whiteSpace: 'nowrap', overflow: 'hidden' }} className="border border-black px-1 py-1 text-center">{item.pembelian || '-'}</td>
                         <td style={{ whiteSpace: 'nowrap', overflow: 'hidden' }} className="border border-black px-1 py-1 text-center">{item.transfer_masuk || '-'}</td>
                         <td style={{ whiteSpace: 'nowrap', overflow: 'hidden' }} className="border border-black px-1 py-1 text-center font-semibold">{item.pengeluaran || '-'}</td>
@@ -854,7 +888,7 @@ export default function LaporanPage() {
                 </table>
               )}
 
-              {/* TAMPILAN CETAK TABEL 2: RINCIAN PER TIM KERJA (Pas 100% A4) */}
+              {/* TAMPILAN CETAK TABEL 2: RINCIAN PER BIDANG KERJA (Pas 100% A4) */}
               {activeTab === 'tim' && (
                 <table
                   style={{ width: '100%', tableLayout: 'fixed' }}
@@ -862,21 +896,19 @@ export default function LaporanPage() {
                 >
                   <thead>
                     <tr className="bg-gray-100 text-black font-bold text-center leading-tight">
-                      <th rowSpan={2} style={{ width: '3.5%' }} className="border border-black px-1 py-1">No.</th>
-                      <th rowSpan={2} style={{ width: '23.5%' }} className="border border-black px-1.5 py-1 text-left">Uraian Barang</th>
-                      <th rowSpan={2} style={{ width: '8%' }} className="border border-black px-1 py-1 text-center">Pengeluaran</th>
-                      <th colSpan={7} style={{ width: '49%' }} className="border border-black px-1 py-1 text-center">Rincian Tim Kerja</th>
+                      <th rowSpan={2} style={{ width: '4%' }} className="border border-black px-1 py-1">No.</th>
+                      <th rowSpan={2} style={{ width: '21%' }} className="border border-black px-1.5 py-1 text-left">Uraian Barang</th>
+                      <th rowSpan={2} style={{ width: '8%' }} className="border border-black px-1 py-1 text-center">Keluar</th>
+                      <th colSpan={Math.max(timList.length, 1)} style={{ width: '52%' }} className="border border-black px-1 py-1 text-center">Rincian Bidang / Unit Kerja</th>
                       <th rowSpan={2} style={{ width: '8%' }} className="border border-black px-1 py-1 text-center">Satuan</th>
-                      <th rowSpan={2} style={{ width: '8%' }} className="border border-black px-1 py-1 text-center">Sisa</th>
+                      <th rowSpan={2} style={{ width: '7%' }} className="border border-black px-1 py-1 text-center">Sisa</th>
                     </tr>
-                    <tr className="bg-gray-50 text-[7pt] print:text-[7pt] text-gray-700 font-bold text-center h-3">
-                      <th style={{ width: '7%' }} className="border border-black px-0.5 py-0.5 break-words">Subbag Umum</th>
-                      <th style={{ width: '7%' }} className="border border-black px-0.5 py-0.5 break-words">Tim Sosial</th>
-                      <th style={{ width: '7%' }} className="border border-black px-0.5 py-0.5 break-words">IPDS</th>
-                      <th style={{ width: '7%' }} className="border border-black px-0.5 py-0.5 break-words">Pertanian</th>
-                      <th style={{ width: '7%' }} className="border border-black px-0.5 py-0.5 break-words">Distribusi</th>
-                      <th style={{ width: '7%' }} className="border border-black px-0.5 py-0.5 break-words">Neraca</th>
-                      <th style={{ width: '7%' }} className="border border-black px-0.5 py-0.5 break-words">Tim PEK</th>
+                    <tr className="bg-gray-50 text-[6.5pt] print:text-[6.5pt] text-gray-700 font-bold text-center h-3">
+                      {timList.map((t) => (
+                        <th key={t.id} className="border border-black px-0.5 py-0.5 break-words">
+                          {getShortTimLabel(t.nama_tim)}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
@@ -885,49 +917,47 @@ export default function LaporanPage() {
                         <td className="border border-black px-1 py-1 text-center font-medium">{item.no}</td>
                         <td className="border border-black px-1.5 py-1 text-left font-medium break-words">{item.uraian_barang}</td>
                         <td className="border border-black px-1 py-1 text-center font-bold">{item.pengeluaran || '-'}</td>
-                        <td className="border border-black px-0.5 py-1 text-center">{item.tim?.umum || '-'}</td>
-                        <td className="border border-black px-0.5 py-1 text-center">{item.tim?.sosial || '-'}</td>
-                        <td className="border border-black px-0.5 py-1 text-center">{item.tim?.ipds || '-'}</td>
-                        <td className="border border-black px-0.5 py-1 text-center">{item.tim?.pertanian || '-'}</td>
-                        <td className="border border-black px-0.5 py-1 text-center">{item.tim?.distribusi || '-'}</td>
-                        <td className="border border-black px-0.5 py-1 text-center">{item.tim?.neraca || '-'}</td>
-                        <td className="border border-black px-0.5 py-1 text-center">{item.tim?.pek || '-'}</td>
+                        {timList.map((t) => (
+                          <td key={t.id} className="border border-black px-0.5 py-1 text-center">
+                            {item.perTim?.[String(t.id)] || '-'}
+                          </td>
+                        ))}
                         <td className="border border-black px-1 py-1 text-center">{item.satuan}</td>
-                        <td className="border border-black px-1 py-1 text-center font-semibold">{item.tim?.sisa || '-'}</td>
+                        <td className="border border-black px-1 py-1 text-center font-semibold">{item.sisa || '-'}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               )}
 
-              {/* Tanda Tangan Format Resmi BPS (.signature-block seragam) */}
+              {/* Tanda Tangan Format Resmi (.signature-block seragam) */}
               <div className="signature-block">
-                {/* Kolom Kiri: Mengetahui KPB */}
+                {/* Kolom Kiri: Pejabat Mengetahui */}
                 <div className="sig-col">
                   <p className="sig-title">Mengetahui,</p>
-                  <p>Kuasa Pengguna Barang</p>
-                  <p>Kepala BPS Kabupaten OKU Selatan</p>
+                  <p>{instansi.pejabat_kpb.peran}</p>
+                  <p>{instansi.pejabat_kpb.jabatan}</p>
                   <div className="sig-space" />
                   <p>
                     <span className="sig-name">
-                      Rival Abdul Jabar, S.ST., M.Si.
+                      {instansi.pejabat_kpb.nama}
                     </span>
                   </p>
-                  <p className="sig-nip">NIP. 19831122 200701 1003</p>
+                  <p className="sig-nip">NIP. {instansi.pejabat_kpb.nip}</p>
                 </div>
 
                 {/* Kolom Kanan: Petugas Pengelola Persediaan */}
                 <div className="sig-col">
-                  <p>{formatTanggalTandaTangan(tglCetakDokumen)}</p>
+                  <p>{formatTanggalTandaTangan(tglCetakDokumen, instansi.kota)}</p>
                   <p className="sig-title">Petugas Pengelola Persediaan</p>
                   <p className="invisible select-none">-</p>
                   <div className="sig-space" />
                   <p>
                     <span className="sig-name">
-                      Guspita Karleni, S.Si
+                      {instansi.pengelola_persediaan.nama}
                     </span>
                   </p>
-                  <p className="sig-nip">NIP. 19970806 202521 2039</p>
+                  <p className="sig-nip">NIP. {instansi.pengelola_persediaan.nip}</p>
                 </div>
               </div>
             </div>
@@ -962,7 +992,7 @@ export default function LaporanPage() {
                     setCustomYearError('');
                   }}
                   placeholder="Contoh: 2038"
-                  className="input w-full font-bold text-center text-lg py-2 text-bps-blue"
+                  className="input w-full font-bold text-center text-lg py-2 text-pln-blue"
                   autoFocus
                   required
                 />

@@ -7,11 +7,12 @@ import {
   Layers, CheckCircle2, ChevronRight, Eye, ArrowDownToLine, ArrowUpFromLine,
   HelpCircle, ShieldCheck, Plus, X, AlertTriangle, Package
 } from 'lucide-react';
-import { mockKartuKendali, mockBarang, mockTransaksiKeluar, mockTransaksiMasuk } from '@/lib/mock-data';
+import { mockBarang, mockTransaksiKeluar, mockTransaksiMasuk } from '@/lib/mock-data';
 import { TIM_PEMOHON_LIST, getStoredTimList, formatNamaPJ, TimPemohon } from '@/types';
 import type { KartuKendali, Barang, TransaksiKeluar, TransaksiMasuk } from '@/types';
 import { cn, formatDateShort, formatNumber, getAvailableYears, getStoredCustomYears, saveCustomYear } from '@/lib/utils';
 import KopSurat from '@/components/KopSurat';
+import { useInstansiConfig } from '@/lib/use-instansi-config';
 import {
   fetchAndSyncBarang,
   fetchAndSyncTransaksiKeluar,
@@ -24,6 +25,7 @@ const BULAN_NAMES = [
 ];
 
 export default function KartuKendaliPage() {
+  const instansi = useInstansiConfig();
   const [activeTab, setActiveTab] = useState<'katalog' | 'kartu' | 'daftar'>('katalog');
   const [selectedBarangId, setSelectedBarangId] = useState<number>(1); // Default Stabillo (ID 1)
   const [selectedYear, setSelectedYear] = useState<number>(2026);
@@ -55,9 +57,9 @@ export default function KartuKendaliPage() {
   const [inputTimPemohon, setInputTimPemohon] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const list = getStoredTimList();
-      return list[0]?.id || 'tim-umum';
+      return list[0]?.id || 'keuangan-umum';
     }
-    return 'tim-umum';
+    return 'keuangan-umum';
   });
   const [notification, setNotification] = useState<{ type: 'success' | 'info' | 'error'; message: string } | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -402,7 +404,7 @@ export default function KartuKendaliPage() {
           </h2>
         </div>
 
-        {/* Identitas Barang & Satuan Kerja Sesuai Format Gambar Excel BPS */}
+        {/* Identitas Barang & Unit Kerja */}
         <div className={cn(
           'grid grid-cols-1 md:grid-cols-12 gap-3 text-black items-start',
           isPrint ? 'grid-cols-12 mb-1.5 print:mb-1 text-xs print:text-[9pt]' : 'mb-4 text-xs'
@@ -410,16 +412,16 @@ export default function KartuKendaliPage() {
           <div className="col-span-4 md:col-span-4 flex flex-col items-start justify-start pt-0">
             <div className="flex flex-col items-center text-center">
               <img
-                src="/images/logo-bps.svg"
-                alt="Logo BPS"
+                src="/images/logo-pln.svg"
+                alt="Logo PT PLN (Persero)"
                 className={cn('w-auto object-contain mb-0.5', isPrint ? 'h-8 print:h-8' : 'h-14')}
               />
               <div
                 style={{ fontFamily: 'Arial, sans-serif', fontSize: isPrint ? '7.5pt' : '9pt', lineHeight: 1.15 }}
-                className="font-bold italic text-black text-center"
+                className="font-bold text-black text-center"
               >
-                <p>Badan Pusat Statistik</p>
-                <p>Kabupaten Ogan Komering Ulu Selatan</p>
+                <p>{instansi.nama_instansi}</p>
+                <p>{instansi.nama_unit}</p>
               </div>
             </div>
           </div>
@@ -722,7 +724,7 @@ export default function KartuKendaliPage() {
     setInputJumlah(1);
     setInputUraian('');
     setInputHargaSatuan(0);
-    setInputTimPemohon('tim-sosial');
+    setInputTimPemohon(timList[0]?.id || 'keuangan-umum');
     setShowInputModal(true);
   };
 
@@ -843,8 +845,8 @@ export default function KartuKendaliPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold text-dark-800">Kartu Kendali Persediaan</h1>
-            <span className="text-xs bg-bps-blue-50 text-bps-blue font-bold px-2.5 py-0.5 rounded-full border border-bps-blue-200">
-              Dokumen Resmi BPS OKU Selatan
+            <span className="text-xs bg-pln-blue-50 text-pln-blue font-bold px-2.5 py-0.5 rounded-full border border-pln-blue-200">
+              Dokumen Resmi {instansi.nama_instansi}
             </span>
           </div>
           <p className="text-sm text-dark-400 mt-1">
@@ -859,7 +861,7 @@ export default function KartuKendaliPage() {
               onClick={() => setActiveTab('katalog')}
               className={cn(
                 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all',
-                activeTab === 'katalog' ? 'bg-white text-bps-blue shadow-xs' : 'text-dark-500 hover:text-dark-800'
+                activeTab === 'katalog' ? 'bg-white text-pln-blue shadow-xs' : 'text-dark-500 hover:text-dark-800'
               )}
             >
               <Package className="w-3.5 h-3.5" />
@@ -869,7 +871,7 @@ export default function KartuKendaliPage() {
               onClick={() => setActiveTab('kartu')}
               className={cn(
                 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all',
-                activeTab === 'kartu' ? 'bg-white text-bps-blue shadow-xs' : 'text-dark-500 hover:text-dark-800'
+                activeTab === 'kartu' ? 'bg-white text-pln-blue shadow-xs' : 'text-dark-500 hover:text-dark-800'
               )}
             >
               <FileText className="w-3.5 h-3.5" />
@@ -879,11 +881,11 @@ export default function KartuKendaliPage() {
               onClick={() => setActiveTab('daftar')}
               className={cn(
                 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all',
-                activeTab === 'daftar' ? 'bg-white text-bps-blue shadow-xs' : 'text-dark-500 hover:text-dark-800'
+                activeTab === 'daftar' ? 'bg-white text-pln-blue shadow-xs' : 'text-dark-500 hover:text-dark-800'
               )}
             >
               <Layers className="w-3.5 h-3.5" />
-              Daftar 1 Jan (BPS)
+              Daftar Persediaan
             </button>
           </div>
 
@@ -894,7 +896,7 @@ export default function KartuKendaliPage() {
                 className="btn-secondary text-xs py-2 px-3 inline-flex items-center gap-1.5 font-bold"
                 title="Catat mutasi masuk atau keluar baru untuk barang ini"
               >
-                <Plus className="w-3.5 h-3.5 text-bps-blue" />
+                <Plus className="w-3.5 h-3.5 text-pln-blue" />
                 <span>+ Catat Mutasi</span>
               </button>
             )}
@@ -933,10 +935,10 @@ export default function KartuKendaliPage() {
             >
               {availableYears.map(y => (
                 <option key={y} value={y}>
-                  Tahun Anggaran {y}{y === 2025 ? ' (PDF 1)' : y === 2026 ? ' (PDF 2)' : ''}
+                  Tahun Anggaran {y}
                 </option>
               ))}
-              <option value="custom" className="font-bold text-bps-blue">
+              <option value="custom" className="font-bold text-pln-blue">
                 + Tambah Tahun Lain...
               </option>
             </select>
@@ -948,7 +950,7 @@ export default function KartuKendaliPage() {
                 type="checkbox"
                 checked={filterMutasiOnly}
                 onChange={(e) => setFilterMutasiOnly(e.target.checked)}
-                className="rounded border-dark-300 text-bps-blue focus:ring-bps-blue"
+                className="rounded border-dark-300 text-pln-blue focus:ring-pln-blue"
               />
               <span className="font-medium">Hanya yang Ada Mutasi ({allCardsList.filter(c => c.entries.length > 0).length})</span>
             </label>
@@ -987,8 +989,8 @@ export default function KartuKendaliPage() {
           {/* Summary Stat Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="card p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-bps-blue-50 flex items-center justify-center">
-                <Package className="w-5 h-5 text-bps-blue" />
+              <div className="w-10 h-10 rounded-lg bg-pln-blue-50 flex items-center justify-center">
+                <Package className="w-5 h-5 text-pln-blue" />
               </div>
               <div>
                 <p className="text-xl font-bold text-dark-800">{barangList.length}</p>
@@ -1007,22 +1009,22 @@ export default function KartuKendaliPage() {
               </div>
             </div>
             <div className="card p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-bps-green-50 flex items-center justify-center">
-                <ArrowDownToLine className="w-5 h-5 text-bps-green" />
+              <div className="w-10 h-10 rounded-lg bg-pln-green-50 flex items-center justify-center">
+                <ArrowDownToLine className="w-5 h-5 text-pln-green" />
               </div>
               <div>
-                <p className="text-xl font-bold text-bps-green">
+                <p className="text-xl font-bold text-pln-green">
                   {allCardsList.reduce((s, c) => s + c.totalMasuk, 0)}
                 </p>
                 <p className="text-xs text-dark-400">Total Masuk ({selectedYear})</p>
               </div>
             </div>
             <div className="card p-4 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-bps-orange-50 flex items-center justify-center">
-                <ArrowUpFromLine className="w-5 h-5 text-bps-orange" />
+              <div className="w-10 h-10 rounded-lg bg-pln-orange-50 flex items-center justify-center">
+                <ArrowUpFromLine className="w-5 h-5 text-pln-orange" />
               </div>
               <div>
-                <p className="text-xl font-bold text-bps-orange">
+                <p className="text-xl font-bold text-pln-orange">
                   {allCardsList.reduce((s, c) => s + c.totalKeluar, 0)}
                 </p>
                 <p className="text-xs text-dark-400">Total Keluar ({selectedYear})</p>
@@ -1109,7 +1111,7 @@ export default function KartuKendaliPage() {
                                 setSelectedBarangId(c.barang.id);
                                 setActiveTab('kartu');
                               }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold text-white bg-bps-blue hover:bg-bps-blue-700 transition-colors shadow-2xs"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold text-white bg-pln-blue hover:bg-pln-blue-700 transition-colors shadow-2xs"
                               title="Buka Kartu Kendali Lengkap"
                             >
                               <FileText className="w-3 h-3" />
@@ -1175,7 +1177,7 @@ export default function KartuKendaliPage() {
                 )}
                 {filteredBarang.map(b => {
                   const isSelected = selectedBarangId === b.id;
-                  const hasCard = mockKartuKendali.some(k => k.id_barang === b.id);
+                  const hasCard = allCardsRaw.some(k => k.id === b.id && k.entries.length > 0);
                   return (
                     <button
                       key={b.id}
@@ -1183,7 +1185,7 @@ export default function KartuKendaliPage() {
                       className={cn(
                         'w-full text-left p-2.5 rounded-lg transition-all duration-150 text-xs border',
                         isSelected
-                          ? 'bg-bps-blue text-white shadow-sm font-semibold border-bps-blue-600'
+                          ? 'bg-pln-blue text-white shadow-sm font-semibold border-pln-blue-600'
                           : 'hover:bg-dark-50 text-dark-700 border-dark-100/70 bg-white'
                       )}
                     >
@@ -1191,19 +1193,19 @@ export default function KartuKendaliPage() {
                         <span className="truncate">{b.nama_barang}</span>
                         <span className={cn(
                           'font-mono text-[10px] px-1 rounded',
-                          isSelected ? 'bg-bps-blue-700 text-white' : 'text-dark-500 bg-dark-100'
+                          isSelected ? 'bg-pln-blue-700 text-white' : 'text-dark-500 bg-dark-100'
                         )}>
                           {b.kode_barang || '-'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between mt-1 text-[10px]">
-                        <span className={isSelected ? 'text-bps-blue-100' : 'text-dark-400'}>
+                        <span className={isSelected ? 'text-pln-blue-100' : 'text-dark-400'}>
                           Satuan: {b.satuan?.nama_satuan || 'Buah'}
                         </span>
                         {hasCard && (
                           <span className={cn(
                             'px-1.5 py-0.2 rounded font-medium text-[9px]',
-                            isSelected ? 'bg-bps-blue-600 text-white' : 'text-emerald-700 bg-emerald-50 border border-emerald-200'
+                            isSelected ? 'bg-pln-blue-600 text-white' : 'text-emerald-700 bg-emerald-50 border border-emerald-200'
                           )}>
                             Ada Mutasi
                           </span>
@@ -1245,12 +1247,12 @@ export default function KartuKendaliPage() {
                 Daftar Persediaan Barang — Saldo Awal, Masuk, dan Keluar
               </h2>
               <p className="text-xs text-dark-400 mt-0.5">
-                Format resmi sesuai Dokumen PDF Halaman 1 &amp; 2 (Tahun {selectedYear})
+                Rekapitulasi saldo awal, masuk, keluar, dan sisa akhir persediaan (Tahun {selectedYear})
               </p>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-dark-500 font-medium">
-                Klik ikon <Eye className="w-3.5 h-3.5 inline text-bps-blue" /> untuk buka Kartu Kendali per barang
+                Klik ikon <Eye className="w-3.5 h-3.5 inline text-pln-blue" /> untuk buka Kartu Kendali per barang
               </span>
             </div>
           </div>
@@ -1276,7 +1278,7 @@ export default function KartuKendaliPage() {
                   return (
                     <tr key={item.nomor} className="hover:bg-dark-50/50 text-xs">
                       <td className="text-center text-dark-400 font-medium">{item.nomor}</td>
-                      <td className="text-center font-mono font-bold text-bps-blue text-[11px]">{item.kode}</td>
+                      <td className="text-center font-mono font-bold text-pln-blue text-[11px]">{item.kode}</td>
                       <td className="font-semibold text-dark-800">{item.uraian}</td>
                       <td className="text-center font-bold text-dark-700">{formatNumber(item.saldo_1_januari)}</td>
                       <td className="text-center font-bold text-emerald-700 bg-emerald-50/30">
@@ -1292,7 +1294,7 @@ export default function KartuKendaliPage() {
                       <td className="text-center">
                         <button
                           onClick={() => handleSelectFromDaftar(item.kode, item.uraian)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-bps-blue hover:bg-bps-blue-50 transition-colors"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold text-pln-blue hover:bg-pln-blue-50 transition-colors"
                           title="Buka Kartu Kendali Barang Ini"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -1317,7 +1319,7 @@ export default function KartuKendaliPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] overflow-y-auto animate-slide-in-up">
             <div className="flex items-center justify-between p-4 border-b border-dark-100 no-print sticky top-0 bg-white z-10">
               <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-bps-blue" />
+                <FileText className="w-5 h-5 text-pln-blue" />
                 <h2 className="text-base font-bold text-dark-800">
                   {previewMode === 'batch'
                     ? `Preview Cetak: Semua Kartu Persediaan Barang (${filteredAllCards.length} Barang)`
@@ -1434,7 +1436,7 @@ export default function KartuKendaliPage() {
                       DAFTAR PERSEDIAAN BARANG PER 1 JANUARI {selectedYear}
                     </h3>
                     <p className="text-xs text-gray-700 mt-1">
-                      Badan Pusat Statistik Kabupaten Ogan Komering Ulu Selatan
+                      {instansi.nama_instansi} — {instansi.nama_unit}
                     </p>
                   </div>
 
@@ -1497,7 +1499,7 @@ export default function KartuKendaliPage() {
               'px-6 py-4 flex items-center justify-between',
               inputJenis === 'masuk'
                 ? 'bg-gradient-to-r from-emerald-600 to-emerald-500 text-white'
-                : 'bg-gradient-to-r from-bps-blue to-blue-500 text-white'
+                : 'bg-gradient-to-r from-pln-blue to-blue-500 text-white'
             )}>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
@@ -1545,7 +1547,7 @@ export default function KartuKendaliPage() {
                     onClick={() => setInputJenis('keluar')}
                     className={cn(
                       'flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all',
-                      inputJenis === 'keluar' ? 'bg-bps-blue text-white shadow-sm' : 'text-dark-500 hover:text-dark-800'
+                      inputJenis === 'keluar' ? 'bg-pln-blue text-white shadow-sm' : 'text-dark-500 hover:text-dark-800'
                     )}
                   >
                     <ArrowUpFromLine className="w-3.5 h-3.5" />
@@ -1668,7 +1670,7 @@ export default function KartuKendaliPage() {
                     'flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold text-white shadow-md hover:shadow-lg transition-all duration-200',
                     inputJenis === 'masuk'
                       ? 'bg-emerald-600 hover:bg-emerald-700'
-                      : 'bg-bps-blue hover:bg-bps-blue-700'
+                      : 'bg-pln-blue hover:bg-pln-blue-700'
                   )}
                 >
                   <CheckCircle2 className="w-4 h-4" />
@@ -1713,7 +1715,7 @@ export default function KartuKendaliPage() {
                     setCustomYearError('');
                   }}
                   placeholder="Contoh: 2038"
-                  className="input w-full font-bold text-center text-lg py-2 text-bps-blue"
+                  className="input w-full font-bold text-center text-lg py-2 text-pln-blue"
                   autoFocus
                   required
                 />

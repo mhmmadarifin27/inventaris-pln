@@ -12,12 +12,12 @@ interface KategoriItem {
 }
 
 const initialKategori: KategoriItem[] = [
-  { id: 1, nama: 'Alat Tulis Kantor', deskripsi: 'Perlengkapan tulis menulis dan perkantoran', jumlah_barang: 8 },
-  { id: 2, nama: 'Peralatan Komputer', deskripsi: 'Perangkat keras dan aksesoris komputer', jumlah_barang: 2 },
-  { id: 3, nama: 'Perlengkapan Rumah Tangga', deskripsi: 'Kebutuhan rumah tangga kantor', jumlah_barang: 1 },
-  { id: 4, nama: 'Alat Kebersihan', deskripsi: 'Peralatan untuk kebersihan kantor', jumlah_barang: 1 },
-  { id: 5, nama: 'Perlengkapan Cetakan', deskripsi: 'Formulir, buku, dan cetakan', jumlah_barang: 1 },
-  { id: 6, nama: 'Peralatan Elektronik', deskripsi: 'Perangkat elektronik kantor', jumlah_barang: 0 },
+  { id: 1, nama: 'Alat Tulis Kantor & Cetakan', deskripsi: 'Perlengkapan tulis, formulir, dan administrasi kantor', jumlah_barang: 0 },
+  { id: 2, nama: 'Material Jaringan & Kabel', deskripsi: 'Kabel SR/TR/TM, konektor, isolator, dan aksesoris tiang', jumlah_barang: 0 },
+  { id: 3, nama: 'Alat Pengukur & Pembatas (APP)', deskripsi: 'kWh meter, MCB, box APP, dan segel PLN', jumlah_barang: 0 },
+  { id: 4, nama: 'Perlengkapan K3 & APD', deskripsi: 'Helm safety, sarung tangan isolasi, body harness, rompi kerja', jumlah_barang: 0 },
+  { id: 5, nama: 'Peralatan Komputer & IT', deskripsi: 'Perangkat keras, toner printer, dan jaringan kantor', jumlah_barang: 0 },
+  { id: 6, nama: 'Perlengkapan Rumah Tangga & Kebersihan', deskripsi: 'Kebutuhan operasional gudang dan kantor', jumlah_barang: 0 },
 ];
 
 export default function KategoriPage() {
@@ -172,7 +172,7 @@ export default function KategoriPage() {
             </span>
           </div>
           <p className="text-sm text-dark-400 mt-1">
-            Kelola kategori klasifikasi persediaan barang BPS OKU Selatan
+            Kelola kategori klasifikasi persediaan barang &amp; material PT PLN (Persero)
           </p>
         </div>
         {userRole === 'admin' && (
@@ -210,8 +210,8 @@ export default function KategoriPage() {
           <div key={kat.id} className="card p-5 hover:shadow-card-hover transition-all flex flex-col justify-between">
             <div>
               <div className="flex items-start justify-between mb-3">
-                <div className="w-10 h-10 rounded-xl bg-bps-blue-50 flex items-center justify-center border border-bps-blue/10">
-                  <Tags className="w-5 h-5 text-bps-blue" />
+                <div className="w-10 h-10 rounded-xl bg-pln-blue-50 flex items-center justify-center border border-pln-blue/10">
+                  <Tags className="w-5 h-5 text-pln-blue" />
                 </div>
                 <span className="badge bg-dark-50 text-dark-600 font-semibold">
                   {kat.jumlah_barang} barang
@@ -225,7 +225,7 @@ export default function KategoriPage() {
               <button
                 type="button"
                 onClick={() => handleOpenEdit(kat)}
-                className="flex-1 btn-secondary text-xs py-2 inline-flex items-center justify-center gap-1.5 hover:text-bps-blue hover:border-bps-blue/30 active:scale-95 transition-all"
+                className="flex-1 btn-secondary text-xs py-2 inline-flex items-center justify-center gap-1.5 hover:text-pln-blue hover:border-pln-blue/30 active:scale-95 transition-all"
                 title="Edit Kategori"
               >
                 <Edit2 className="w-3.5 h-3.5" /> Edit
@@ -257,8 +257,8 @@ export default function KategoriPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-slide-in-up">
             <div className="flex items-center justify-between p-5 border-b border-dark-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-bps-blue-50 flex items-center justify-center">
-                  <Tags className="w-5 h-5 text-bps-blue" />
+                <div className="w-9 h-9 rounded-xl bg-pln-blue-50 flex items-center justify-center">
+                  <Tags className="w-5 h-5 text-pln-blue" />
                 </div>
                 <h2 className="text-lg font-bold text-dark-800">
                   {editItem ? 'Edit Kategori' : 'Tambah Kategori Baru'}

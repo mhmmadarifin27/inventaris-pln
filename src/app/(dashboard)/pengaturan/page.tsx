@@ -3,15 +3,22 @@
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
-  BarChart3, Shield, Database, Globe, Info, User, Lock,
-  Camera, CheckCircle2, Save, X, Building, KeyRound, Sparkles,
-  Users, Copy, Check, CheckCircle, ExternalLink, Trash2, Image as ImageIcon,
-  RotateCcw, RefreshCw, Edit2
+  Shield, Building, User, Lock, Camera, CheckCircle2, Save, X,
+  KeyRound, Users, Copy, Check, Edit2, Plus, Trash2, AlertTriangle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { TIM_PEMOHON_LIST, PEJABAT_KPB, PENGELOLA_PERSEDIAAN, getStoredTimList, saveStoredTimList, formatNamaPJ, TimPemohon } from '@/types';
-import { resetToTestingMode, loadSimulationData, wipeAllData } from '@/lib/data-management';
-import { pushMasterItems } from '@/lib/master-sync';
+import {
+  TIM_PEMOHON_LIST,
+  DEFAULT_INSTANSI_CONFIG,
+  getStoredTimList,
+  saveStoredTimList,
+  getStoredInstansiConfig,
+  saveStoredInstansiConfig,
+  formatNamaPJ,
+  type TimPemohon,
+  type InstansiConfig,
+} from '@/types';
+import { pushMasterItems, deleteMasterItem, pushInstansiConfig } from '@/lib/master-sync';
 import { supabase } from '@/lib/supabase';
 
 interface UserProfile {
@@ -30,11 +37,11 @@ function PengaturanContent() {
   const [activeTab, setActiveTab] = useState<'profil' | 'tim' | 'instansi'>('profil');
   const [userProfile, setUserProfile] = useState<UserProfile>({
     id: 'admin-001',
-    name: 'Admin Persediaan',
-    nip: '199003142010011001',
-    email: 'guspitak-pppk@bps.go.id',
+    name: 'Admin Gudang PLN',
+    nip: '19920510 201801 1 002',
+    email: 'admin@pln.co.id',
     role: 'admin',
-    bidang: 'Subbagian Umum',
+    bidang: 'Keuangan, SDM & Umum',
     avatar_url: null,
   });
 
@@ -45,9 +52,14 @@ function PengaturanContent() {
     bidang: '',
   });
 
-  // State untuk Daftar Tim & PJ yang bisa di-edit
+  // Konfigurasi Identitas Unit PLN & Pejabat Penandatangan
+  const [instansiForm, setInstansiForm] = useState<InstansiConfig>(DEFAULT_INSTANSI_CONFIG);
+
+  // State Daftar Bidang / Tim & PJ
   const [timList, setTimList] = useState<TimPemohon[]>(TIM_PEMOHON_LIST);
+  const [showTimModal, setShowTimModal] = useState(false);
   const [editingTim, setEditingTim] = useState<TimPemohon | null>(null);
+  const [deleteTimTarget, setDeleteTimTarget] = useState<TimPemohon | null>(null);
   const [timFormData, setTimFormData] = useState({
     nama_tim: '',
     penanggung_jawab: '',
@@ -68,17 +80,20 @@ function PengaturanContent() {
 
   const [copiedNip, setCopiedNip] = useState<string | null>(null);
 
-  // Sync tab with URL search parameter
+  const notify = (type: 'success' | 'error', message: string) => {
+    setNotification({ type, message });
+    setTimeout(() => setNotification(null), 4500);
+  };
+
   useEffect(() => {
     const tabParam = searchParams.get('tab');
     if (tabParam === 'instansi' || tabParam === 'profil') {
-      setActiveTab(tabParam as any);
+      setActiveTab(tabParam);
     } else if (tabParam === 'tim' && userProfile.role === 'admin') {
       setActiveTab('tim');
     }
-  }, [searchParams]);
+  }, [searchParams, userProfile.role]);
 
-  // Load profil aktif & daftar tim dari localStorage
   useEffect(() => {
     const loadStoredUser = () => {
       const stored = localStorage.getItem('sipersedia_user');
@@ -87,11 +102,11 @@ function PengaturanContent() {
           const u = JSON.parse(stored);
           const resolved: UserProfile = {
             id: u.id || (u.role === 'admin' ? 'admin-001' : 'usr-000'),
-            name: u.name || (u.role === 'admin' ? 'Admin Persediaan' : 'Pegawai BPS OKU Selatan'),
-            nip: u.nip || (u.role === 'admin' ? '199003142010011001' : '199505122018011001'),
-            email: u.email || (u.role === 'admin' ? 'guspitak-pppk@bps.go.id' : 'bps1608@bps.go.id'),
+            name: u.name || (u.role === 'admin' ? 'Admin Gudang PLN' : 'Pegawai PLN'),
+            nip: u.nip || (u.role === 'admin' ? '19920510 201801 1 002' : '19950512 202001 1 001'),
+            email: u.email || (u.role === 'admin' ? 'admin@pln.co.id' : 'pegawai@pln.co.id'),
             role: u.role || 'admin',
-            bidang: (u.bidang === 'Tim Statistik Sosial' || (!u.bidang && u.role !== 'admin')) ? '' : (u.bidang || (u.role === 'admin' ? 'Subbagian Umum' : '')),
+            bidang: u.bidang || (u.role === 'admin' ? 'Keuangan, SDM & Umum' : ''),
             avatar_url: u.avatar_url || null,
           };
           setUserProfile(resolved);
@@ -104,33 +119,34 @@ function PengaturanContent() {
         } catch (e) {
           console.error(e);
         }
-      } else {
-        setFormData({
-          name: userProfile.name,
-          nip: userProfile.nip || '',
-          email: userProfile.email,
-          bidang: userProfile.bidang,
-        });
       }
     };
 
-    loadStoredUser();
-    setTimList(getStoredTimList());
+    const loadInstansi = () => setInstansiForm(getStoredInstansiConfig());
+    const loadTim = () => setTimList(getStoredTimList());
 
-    const handleTimUpdate = () => {
-      setTimList(getStoredTimList());
-    };
+    loadStoredUser();
+    loadInstansi();
+    loadTim();
 
     window.addEventListener('profileUpdated', loadStoredUser);
-    window.addEventListener('timListUpdated', handleTimUpdate);
-    window.addEventListener('storage', handleTimUpdate);
+    window.addEventListener('timListUpdated', loadTim);
+    window.addEventListener('instansiConfigUpdated', loadInstansi);
+    window.addEventListener('storage', loadTim);
 
     return () => {
       window.removeEventListener('profileUpdated', loadStoredUser);
-      window.removeEventListener('timListUpdated', handleTimUpdate);
-      window.removeEventListener('storage', handleTimUpdate);
+      window.removeEventListener('timListUpdated', loadTim);
+      window.removeEventListener('instansiConfigUpdated', loadInstansi);
+      window.removeEventListener('storage', loadTim);
     };
   }, []);
+
+  const handleOpenAddTim = () => {
+    setEditingTim(null);
+    setTimFormData({ nama_tim: '', penanggung_jawab: '', nip_pj: '' });
+    setShowTimModal(true);
+  };
 
   const handleOpenEditTim = (tim: TimPemohon) => {
     setEditingTim(tim);
@@ -139,44 +155,80 @@ function PengaturanContent() {
       penanggung_jawab: formatNamaPJ(tim.penanggung_jawab),
       nip_pj: tim.nip_pj || '',
     });
+    setShowTimModal(true);
   };
 
-  const handleSaveEditTim = (e: React.FormEvent) => {
+  const handleSaveTim = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingTim) return;
     if (!timFormData.nama_tim.trim() || !timFormData.penanggung_jawab.trim()) {
-      setNotification({ type: 'error', message: 'Nama Tim dan Nama Penanggung Jawab wajib diisi!' });
+      notify('error', 'Nama Bidang dan Nama Penanggung Jawab wajib diisi!');
       return;
     }
 
-    const updated = timList.map(t => {
-      if (t.id === editingTim.id) {
-        return {
-          ...t,
+    let updated: TimPemohon[];
+    if (editingTim) {
+      if (editingTim.nama_tim !== timFormData.nama_tim.trim()) {
+        await deleteMasterItem('tim', { nama: editingTim.nama_tim });
+      }
+      updated = timList.map(t =>
+        t.id === editingTim.id
+          ? {
+              ...t,
+              nama_tim: timFormData.nama_tim.trim(),
+              penanggung_jawab: formatNamaPJ(timFormData.penanggung_jawab.trim()),
+              nip_pj: timFormData.nip_pj.trim(),
+            }
+          : t
+      );
+    } else {
+      const slug = timFormData.nama_tim
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      const newId = slug ? `${slug}-${Date.now().toString().slice(-4)}` : `bidang-${Date.now()}`;
+      updated = [
+        ...timList,
+        {
+          id: newId,
           nama_tim: timFormData.nama_tim.trim(),
           penanggung_jawab: formatNamaPJ(timFormData.penanggung_jawab.trim()),
           nip_pj: timFormData.nip_pj.trim(),
-        };
-      }
-      return t;
-    });
+        },
+      ];
+    }
 
     setTimList(updated);
     saveStoredTimList(updated);
-    // Sinkronkan daftar tim ke Supabase (tabel tim_pemohon) agar sama di semua perangkat
-    pushMasterItems('tim', updated);
+    await pushMasterItems('tim', updated);
+    setShowTimModal(false);
     setEditingTim(null);
-    setNotification({
-      type: 'success',
-      message: `Daftar Tim & Penanggung Jawab (${timFormData.nama_tim}) berhasil diperbarui dan disinkronkan ke seluruh sistem!`,
-    });
-    setTimeout(() => setNotification(null), 4500);
+    notify('success', `Bidang "${timFormData.nama_tim.trim()}" berhasil disimpan dan disinkronkan!`);
+  };
+
+  const handleConfirmDeleteTim = async () => {
+    if (!deleteTimTarget) return;
+    const updated = timList.filter(t => t.id !== deleteTimTarget.id);
+    setTimList(updated);
+    saveStoredTimList(updated);
+    await deleteMasterItem('tim', { nama: deleteTimTarget.nama_tim });
+    const deletedName = deleteTimTarget.nama_tim;
+    setDeleteTimTarget(null);
+    notify('success', `Bidang "${deletedName}" berhasil dihapus.`);
+  };
+
+  const handleSaveInstansiAndPejabat = async (e: React.FormEvent, message: string) => {
+    e.preventDefault();
+    const saved = saveStoredInstansiConfig(instansiForm);
+    setInstansiForm(saved);
+    await pushInstansiConfig(saved);
+    notify('success', message);
   };
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      setNotification({ type: 'error', message: 'Nama lengkap tidak boleh kosong!' });
+      notify('error', 'Nama lengkap tidak boleh kosong!');
       return;
     }
 
@@ -191,23 +243,16 @@ function PengaturanContent() {
 
     setUserProfile(updated);
     localStorage.setItem('sipersedia_user', JSON.stringify(updated));
-
-    // Dispatch update event for layout and header
     window.dispatchEvent(new CustomEvent('profileUpdated', { detail: updated }));
     window.dispatchEvent(new Event('storage'));
-
-    setNotification({
-      type: 'success',
-      message: 'Profil akun berhasil diperbarui! Perubahan langsung tersimpan.',
-    });
-    setTimeout(() => setNotification(null), 4000);
+    notify('success', 'Profil akun berhasil diperbarui! Perubahan langsung tersimpan.');
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 3 * 1024 * 1024) {
-      setNotification({ type: 'error', message: 'Ukuran foto maksimal 3MB!' });
+      notify('error', 'Ukuran foto maksimal 3MB!');
       return;
     }
     const reader = new FileReader();
@@ -218,8 +263,7 @@ function PengaturanContent() {
       localStorage.setItem('sipersedia_user', JSON.stringify(updated));
       window.dispatchEvent(new CustomEvent('profileUpdated', { detail: updated }));
       window.dispatchEvent(new Event('storage'));
-      setNotification({ type: 'success', message: 'Foto profil berhasil diunggah dan disimpan!' });
-      setTimeout(() => setNotification(null), 4000);
+      notify('success', 'Foto profil berhasil diunggah dan disimpan!');
     };
     reader.readAsDataURL(file);
   };
@@ -230,27 +274,25 @@ function PengaturanContent() {
     localStorage.setItem('sipersedia_user', JSON.stringify(updated));
     window.dispatchEvent(new CustomEvent('profileUpdated', { detail: updated }));
     window.dispatchEvent(new Event('storage'));
-    setNotification({ type: 'success', message: 'Foto profil berhasil dihapus, menggunakan avatar inisial.' });
-    setTimeout(() => setNotification(null), 4000);
+    notify('success', 'Foto profil berhasil dihapus, menggunakan avatar inisial.');
   };
 
   const handleSavePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!passwordForm.oldPassword) {
-      setNotification({ type: 'error', message: 'Password lama wajib diisi!' });
+      notify('error', 'Password lama wajib diisi!');
       return;
     }
     if (passwordForm.newPassword.length < 6) {
-      setNotification({ type: 'error', message: 'Password baru minimal 6 karakter!' });
+      notify('error', 'Password baru minimal 6 karakter!');
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      setNotification({ type: 'error', message: 'Konfirmasi password baru tidak cocok!' });
+      notify('error', 'Konfirmasi password baru tidak cocok!');
       return;
     }
 
     try {
-      // 1. Coba update ke Supabase Auth jika ada sesi aktif
       const { error: sbErr } = await supabase.auth.updateUser({
         password: passwordForm.newPassword,
       });
@@ -259,32 +301,21 @@ function PengaturanContent() {
         console.warn('[Supabase Auth]: Update password via user session:', sbErr.message);
       }
 
-      // 2. Simpan juga ke storage lokal
       const currentEmail = userProfile.email?.toLowerCase();
       if (currentEmail) {
         const stored = localStorage.getItem('sipersedia_passwords');
         const passMap = stored ? JSON.parse(stored) : {};
         passMap[currentEmail] = passwordForm.newPassword;
-        if (currentEmail === 'bps1608@bps.go.id') passMap['bps1608'] = passwordForm.newPassword;
-        if (currentEmail === 'bps1608@bps.go.id') passMap['pegawai'] = passwordForm.newPassword;
-        if (currentEmail === 'guspitak-pppk@bps.go.id') passMap['guspitak-pppk'] = passwordForm.newPassword;
-        if (currentEmail === 'guspitak-pppk@bps.go.id') passMap['admin'] = passwordForm.newPassword;
+        if (currentEmail === 'pegawai@pln.co.id') passMap['pegawai'] = passwordForm.newPassword;
+        if (currentEmail === 'admin@pln.co.id') passMap['admin'] = passwordForm.newPassword;
         localStorage.setItem('sipersedia_passwords', JSON.stringify(passMap));
       }
 
       setShowPasswordModal(false);
       setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
-      setNotification({
-        type: 'success',
-        message: 'Password akun berhasil diperbarui secara aman!',
-      });
-      setTimeout(() => setNotification(null), 4000);
+      notify('success', 'Password akun berhasil diperbarui secara aman!');
     } catch (err: any) {
-      setNotification({
-        type: 'error',
-        message: err?.message || 'Gagal mengubah password!',
-      });
-      setTimeout(() => setNotification(null), 4000);
+      notify('error', err?.message || 'Gagal mengubah password!');
     }
   };
 
@@ -296,27 +327,27 @@ function PengaturanContent() {
 
   const initials = userProfile.name
     ? userProfile.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()
-    : 'BP';
+    : 'PL';
 
   return (
     <div className="page-enter space-y-6">
       {/* Header */}
       <div>
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold text-dark-800">Pengaturan & Profil</h1>
+          <h1 className="text-2xl font-bold text-dark-800">Pengaturan &amp; Profil</h1>
           <span
             className={cn(
               'text-xs px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider',
               userProfile.role === 'admin'
-                ? 'bg-bps-orange-50 text-bps-orange border border-bps-orange/20'
-                : 'bg-bps-green-50 text-bps-green border border-bps-green/20'
+                ? 'bg-pln-blue-50 text-pln-blue border border-pln-blue/20'
+                : 'bg-pln-green-50 text-pln-green border border-pln-green/20'
             )}
           >
-            {userProfile.role === 'admin' ? 'Administrator Persediaan' : 'Pegawai BPS'}
+            {userProfile.role === 'admin' ? 'Administrator Gudang' : 'Pegawai PLN'}
           </span>
         </div>
         <p className="text-sm text-dark-400 mt-1">
-          Kelola profil pengguna, daftar Tim Kerja & Penanggung Jawab (PJ), dan informasi instansi BPS OKU Selatan
+          Kelola profil pengguna, daftar Bidang &amp; Penanggung Jawab, pejabat penandatangan, serta identitas unit {instansiForm.nama_instansi}
         </p>
       </div>
 
@@ -354,7 +385,7 @@ function PengaturanContent() {
           className={cn(
             'pb-3 px-4 text-sm font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap transition-all',
             activeTab === 'profil'
-              ? 'border-bps-blue text-bps-blue'
+              ? 'border-pln-blue text-pln-blue'
               : 'border-transparent text-dark-400 hover:text-dark-700'
           )}
         >
@@ -368,12 +399,12 @@ function PengaturanContent() {
             className={cn(
               'pb-3 px-4 text-sm font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap transition-all',
               activeTab === 'tim'
-                ? 'border-bps-blue text-bps-blue'
+                ? 'border-pln-blue text-pln-blue'
                 : 'border-transparent text-dark-400 hover:text-dark-700'
-            )}
+          )}
           >
             <Users className="w-4 h-4" />
-            <span>Daftar Tim & Penanggung Jawab (PJ)</span>
+            <span>Bidang &amp; Pejabat Penandatangan</span>
           </button>
         )}
 
@@ -382,12 +413,12 @@ function PengaturanContent() {
           className={cn(
             'pb-3 px-4 text-sm font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap transition-all',
             activeTab === 'instansi'
-              ? 'border-bps-blue text-bps-blue'
+              ? 'border-pln-blue text-pln-blue'
               : 'border-transparent text-dark-400 hover:text-dark-700'
           )}
         >
           <Building className="w-4 h-4" />
-          <span>Data Instansi BPS</span>
+          <span>Data Unit PLN &amp; Kop Surat</span>
         </button>
       </div>
 
@@ -397,11 +428,11 @@ function PengaturanContent() {
           <div className="flex items-center justify-between border-b border-dark-100 pb-4">
             <div>
               <h3 className="text-base font-bold text-dark-800 flex items-center gap-2">
-                <User className="w-5 h-5 text-bps-blue" />
+                <User className="w-5 h-5 text-pln-blue" />
                 Informasi Pengguna
               </h3>
               <p className="text-xs text-dark-400 mt-0.5">
-                Data identitas yang terdaftar pada sistem SIMPAN OKUS
+                Data identitas yang terdaftar pada sistem {instansiForm.nama_aplikasi}
               </p>
             </div>
             <span className="badge text-xs font-semibold px-3 py-1 bg-dark-50 text-dark-600">
@@ -411,23 +442,18 @@ function PengaturanContent() {
 
           <form onSubmit={handleSaveProfile} className="space-y-6">
             <div className="flex flex-col sm:flex-row gap-6 items-start">
-              {/* Avatar Box */}
               <div className="flex flex-col items-center gap-3 w-full sm:w-auto">
                 <div className="relative group">
                   <div
                     className={cn(
                       'w-24 h-24 rounded-2xl flex items-center justify-center text-white text-2xl font-black shadow-md overflow-hidden ring-4 ring-white',
                       userProfile.role === 'admin'
-                        ? 'bg-gradient-to-br from-bps-blue via-bps-blue-600 to-bps-orange'
-                        : 'bg-gradient-to-br from-bps-blue via-bps-teal to-bps-green'
+                        ? 'bg-gradient-to-br from-pln-blue via-pln-blue-600 to-pln-teal'
+                        : 'bg-gradient-to-br from-pln-blue via-pln-teal to-pln-green'
                     )}
                   >
                     {userProfile.avatar_url ? (
-                      <img
-                        src={userProfile.avatar_url}
-                        alt="Foto Profil"
-                        className="w-full h-full object-cover"
-                      />
+                      <img src={userProfile.avatar_url} alt="Foto Profil" className="w-full h-full object-cover" />
                     ) : (
                       initials
                     )}
@@ -442,7 +468,7 @@ function PengaturanContent() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="absolute -bottom-1 -right-1 w-8 h-8 rounded-xl bg-bps-blue text-white flex items-center justify-center shadow-md hover:bg-bps-blue-600 transition-colors"
+                    className="absolute -bottom-1 -right-1 w-8 h-8 rounded-xl bg-pln-blue text-white flex items-center justify-center shadow-md hover:bg-pln-blue-600 transition-colors"
                     title="Upload / Ganti Foto Profil"
                   >
                     <Camera className="w-4 h-4" />
@@ -451,13 +477,13 @@ function PengaturanContent() {
                 <div className="text-center space-y-1">
                   <p className="text-xs font-bold text-dark-700">{userProfile.name}</p>
                   <p className="text-[11px] text-dark-400">
-                    {userProfile.role === 'admin' ? 'Administrator' : 'Pegawai BPS'}
+                    {userProfile.role === 'admin' ? 'Administrator' : 'Pegawai PLN'}
                   </p>
                   <div className="flex items-center justify-center gap-1.5 pt-1">
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="text-[11px] text-bps-blue hover:underline font-semibold"
+                      className="text-[11px] text-pln-blue hover:underline font-semibold"
                     >
                       {userProfile.avatar_url ? 'Ganti Foto' : 'Unggah Foto'}
                     </button>
@@ -477,7 +503,6 @@ function PengaturanContent() {
                 </div>
               </div>
 
-              {/* Form Input Data */}
               <div className="flex-1 space-y-4 w-full">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -495,14 +520,14 @@ function PengaturanContent() {
                   </div>
                   <div>
                     <label className="input-label text-xs font-semibold text-dark-700">
-                      NIP (Nomor Induk Pegawai)
+                      NIP / NIPPEG
                     </label>
                     <input
                       type="text"
                       className="input text-sm font-mono"
                       value={formData.nip}
                       onChange={(e) => setFormData({ ...formData, nip: e.target.value })}
-                      placeholder="18 Digit NIP Resmi BPS"
+                      placeholder="Nomor Induk Pegawai PLN"
                     />
                   </div>
                 </div>
@@ -510,26 +535,26 @@ function PengaturanContent() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="input-label text-xs font-semibold text-dark-700">
-                      Email Instansi
+                      Email Kedinasan
                     </label>
                     <input
                       type="email"
                       className="input text-sm"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      placeholder="nama@bps.go.id"
+                      placeholder="nama@pln.co.id"
                     />
                   </div>
                   <div>
                     <label className="input-label text-xs font-semibold text-dark-700">
-                      Unit Kerja / Tim
+                      Bidang / Unit Kerja
                     </label>
                     <input
                       type="text"
                       className="input text-sm"
                       value={formData.bidang}
                       onChange={(e) => setFormData({ ...formData, bidang: e.target.value })}
-                      placeholder="Subbagian Umum / Tim Statistik"
+                      placeholder="Operasi & Pemeliharaan Jaringan"
                     />
                   </div>
                 </div>
@@ -554,87 +579,152 @@ function PengaturanContent() {
         </div>
       )}
 
-      {/* Tab Content: Daftar Tim & Penanggung Jawab (PJ) - Khusus Role Admin */}
+      {/* Tab Content: Bidang & Pejabat Penandatangan */}
       {activeTab === 'tim' && userProfile.role === 'admin' && (
         <div className="space-y-6">
-          {/* Pejabat Utama Persediaan Card */}
-          <div className="card p-6 border-l-4 border-l-bps-blue">
-            <h3 className="text-base font-bold text-dark-800 mb-1 flex items-center gap-2">
-              <Shield className="w-5 h-5 text-bps-blue" />
-              Pejabat Pengelola Persediaan & Kuasa Pengguna Barang
-            </h3>
-            <p className="text-xs text-dark-400 mb-4">
-              Pejabat berwenang penandatangan dokumen resmi, berita acara, dan laporan persediaan
-            </p>
+          {/* Pejabat Penandatangan Dokumen (Bisa Diedit) */}
+          <form
+            onSubmit={(e) => handleSaveInstansiAndPejabat(e, 'Data Pejabat Penandatangan berhasil diperbarui untuk semua cetak dokumen!')}
+            className="card p-6 border-l-4 border-l-pln-blue space-y-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold text-dark-800 flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-pln-blue" />
+                  Pejabat Pengelola Persediaan &amp; Penandatangan Resmi
+                </h3>
+                <p className="text-xs text-dark-400 mt-0.5">
+                  Otomatis dipakai pada kolom tanda tangan cetak Berita Acara, Bukti Penerimaan, dan SPB
+                </p>
+              </div>
+              <button type="submit" className="btn-primary text-xs py-2 px-4 self-start">
+                <Save className="w-3.5 h-3.5" />
+                <span>Simpan Pejabat</span>
+              </button>
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* KPB */}
-              <div className="p-4 rounded-xl bg-gradient-to-br from-bps-blue-50/50 to-white border border-bps-blue/20">
-                <span className="text-[10px] font-bold text-bps-blue uppercase tracking-wider px-2 py-0.5 bg-bps-blue-100/60 rounded-md">
-                  {PEJABAT_KPB.peran}
-                </span>
-                <h4 className="font-bold text-dark-800 text-sm mt-2">{PEJABAT_KPB.nama}</h4>
-                <p className="text-xs text-dark-500 mt-0.5">{PEJABAT_KPB.jabatan}</p>
-                <div className="mt-2.5 flex items-center justify-between text-xs pt-2 border-t border-bps-blue/10">
-                  <span className="text-dark-400 font-mono text-[11px]">NIP. {PEJABAT_KPB.nip}</span>
+              {/* Pejabat Mengetahui */}
+              <div className="p-4 rounded-xl bg-gradient-to-br from-pln-blue-50/50 to-white border border-pln-blue/20 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-pln-blue uppercase tracking-wider px-2 py-0.5 bg-pln-blue-100/70 rounded-md">
+                    Pejabat Mengetahui (Kolom Kiri Laporan)
+                  </span>
                   <button
-                    onClick={() => handleCopyNip(PEJABAT_KPB.nip, 'kpb')}
-                    className="text-bps-blue hover:text-bps-blue-700 text-[11px] font-semibold flex items-center gap-1"
+                    type="button"
+                    onClick={() => handleCopyNip(instansiForm.pejabat_kpb.nip, 'kpb')}
+                    className="text-pln-blue hover:text-pln-blue-700 text-[11px] font-semibold flex items-center gap-1"
                   >
                     {copiedNip === 'kpb' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copiedNip === 'kpb' ? 'Tersalin' : 'Salin NIP'}</span>
                   </button>
                 </div>
+                <input
+                  className="input text-xs font-semibold"
+                  placeholder="Nama Pejabat (mis. Manager Unit)"
+                  value={instansiForm.pejabat_kpb.nama}
+                  onChange={(e) => setInstansiForm({ ...instansiForm, pejabat_kpb: { ...instansiForm.pejabat_kpb, nama: e.target.value } })}
+                />
+                <input
+                  className="input text-xs"
+                  placeholder="Jabatan"
+                  value={instansiForm.pejabat_kpb.jabatan}
+                  onChange={(e) => setInstansiForm({ ...instansiForm, pejabat_kpb: { ...instansiForm.pejabat_kpb, jabatan: e.target.value } })}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    className="input text-xs"
+                    placeholder="Peran"
+                    value={instansiForm.pejabat_kpb.peran}
+                    onChange={(e) => setInstansiForm({ ...instansiForm, pejabat_kpb: { ...instansiForm.pejabat_kpb, peran: e.target.value } })}
+                  />
+                  <input
+                    className="input text-xs font-mono"
+                    placeholder="NIP"
+                    value={instansiForm.pejabat_kpb.nip}
+                    onChange={(e) => setInstansiForm({ ...instansiForm, pejabat_kpb: { ...instansiForm.pejabat_kpb, nip: e.target.value } })}
+                  />
+                </div>
               </div>
 
               {/* Pengelola Persediaan */}
-              <div className="p-4 rounded-xl bg-gradient-to-br from-bps-orange-50/40 to-white border border-bps-orange/20">
-                <span className="text-[10px] font-bold text-bps-orange uppercase tracking-wider px-2 py-0.5 bg-bps-orange-100/60 rounded-md">
-                  {PENGELOLA_PERSEDIAAN.peran}
-                </span>
-                <h4 className="font-bold text-dark-800 text-sm mt-2">{PENGELOLA_PERSEDIAAN.nama}</h4>
-                <p className="text-xs text-dark-500 mt-0.5">{PENGELOLA_PERSEDIAAN.jabatan}</p>
-                <div className="mt-2.5 flex items-center justify-between text-xs pt-2 border-t border-bps-orange/10">
-                  <span className="text-dark-400 font-mono text-[11px]">NIP. {PENGELOLA_PERSEDIAAN.nip}</span>
+              <div className="p-4 rounded-xl bg-gradient-to-br from-sky-50/50 to-white border border-pln-teal/25 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-pln-teal-700 uppercase tracking-wider px-2 py-0.5 bg-pln-teal-100/70 rounded-md">
+                    Admin Gudang / Petugas Persediaan
+                  </span>
                   <button
-                    onClick={() => handleCopyNip(PENGELOLA_PERSEDIAAN.nip, 'pengelola')}
-                    className="text-bps-orange hover:text-bps-orange-700 text-[11px] font-semibold flex items-center gap-1"
+                    type="button"
+                    onClick={() => handleCopyNip(instansiForm.pengelola_persediaan.nip, 'pengelola')}
+                    className="text-pln-teal-700 hover:text-pln-teal-800 text-[11px] font-semibold flex items-center gap-1"
                   >
                     {copiedNip === 'pengelola' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copiedNip === 'pengelola' ? 'Tersalin' : 'Salin NIP'}</span>
                   </button>
                 </div>
+                <input
+                  className="input text-xs font-semibold"
+                  placeholder="Nama Petugas Gudang"
+                  value={instansiForm.pengelola_persediaan.nama}
+                  onChange={(e) => setInstansiForm({ ...instansiForm, pengelola_persediaan: { ...instansiForm.pengelola_persediaan, nama: e.target.value } })}
+                />
+                <input
+                  className="input text-xs"
+                  placeholder="Jabatan"
+                  value={instansiForm.pengelola_persediaan.jabatan}
+                  onChange={(e) => setInstansiForm({ ...instansiForm, pengelola_persediaan: { ...instansiForm.pengelola_persediaan, jabatan: e.target.value } })}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    className="input text-xs"
+                    placeholder="Peran"
+                    value={instansiForm.pengelola_persediaan.peran}
+                    onChange={(e) => setInstansiForm({ ...instansiForm, pengelola_persediaan: { ...instansiForm.pengelola_persediaan, peran: e.target.value } })}
+                  />
+                  <input
+                    className="input text-xs font-mono"
+                    placeholder="NIP"
+                    value={instansiForm.pengelola_persediaan.nip}
+                    onChange={(e) => setInstansiForm({ ...instansiForm, pengelola_persediaan: { ...instansiForm.pengelola_persediaan, nip: e.target.value } })}
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          </form>
 
-          {/* 8 Tim Kerja BPS OKU Selatan */}
+          {/* Daftar Bidang / Bagian Pemohon */}
           <div className="card p-6">
-            <div className="flex items-center justify-between mb-4 border-b border-dark-100 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 border-b border-dark-100 pb-3">
               <div>
                 <h3 className="text-base font-bold text-dark-800 flex items-center gap-2">
-                  <Users className="w-5 h-5 text-bps-blue" />
-                  Daftar 8 Tim Kerja & Penanggung Jawab (PJ) Pemohon
+                  <Users className="w-5 h-5 text-pln-blue" />
+                  Daftar Bidang / Bagian &amp; Penanggung Jawab (PJ)
                 </h3>
                 <p className="text-xs text-dark-400 mt-0.5">
-                  Digunakan otomatis pada formulir permohonan ATK dan penandatangan Surat Permintaan Barang (SPB)
+                  Digunakan pada formulir permohonan SPB, rincian laporan per bidang, dan penandatangan dokumen
                 </p>
               </div>
-              <span className="badge bg-bps-blue-50 text-bps-blue font-bold text-xs px-3 py-1">
-                8 Tim Terdaftar
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="badge bg-pln-blue-50 text-pln-blue font-bold text-xs px-3 py-1">
+                  {timList.length} Bidang Terdaftar
+                </span>
+                <button type="button" onClick={handleOpenAddTim} className="btn-primary text-xs py-1.5 px-3">
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Tambah Bidang</span>
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {timList.map((tim, index) => (
                 <div
                   key={tim.id}
-                  className="p-4 rounded-xl border border-dark-100 bg-white hover:border-bps-blue/40 hover:shadow-xs transition-all flex flex-col justify-between"
+                  className="p-4 rounded-xl border border-dark-100 bg-white hover:border-pln-blue/40 hover:shadow-xs transition-all flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="text-[11px] font-bold text-bps-blue bg-bps-blue-50 px-2 py-0.5 rounded-md">
-                        Tim #{index + 1}
+                      <span className="text-[11px] font-bold text-pln-blue bg-pln-blue-50 px-2 py-0.5 rounded-md">
+                        Bidang #{index + 1}
                       </span>
                       <span className="text-[11px] text-dark-400 font-mono">ID: {tim.id}</span>
                     </div>
@@ -651,15 +741,17 @@ function PengaturanContent() {
                     </span>
                     <div className="flex items-center gap-1.5">
                       <button
+                        type="button"
                         onClick={() => handleOpenEditTim(tim)}
-                        className="text-bps-blue hover:text-bps-blue-700 text-[11px] font-semibold flex items-center gap-1 transition-colors px-2 py-1 rounded-lg hover:bg-bps-blue-50 border border-bps-blue/20"
-                        title="Edit Tim & Penanggung Jawab"
+                        className="text-pln-blue hover:text-pln-blue-700 text-[11px] font-semibold flex items-center gap-1 transition-colors px-2 py-1 rounded-lg hover:bg-pln-blue-50 border border-pln-blue/20"
+                        title="Edit Bidang & Penanggung Jawab"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                         <span>Edit</span>
                       </button>
                       {tim.nip_pj && (
                         <button
+                          type="button"
                           onClick={() => handleCopyNip(tim.nip_pj, tim.id)}
                           className="text-dark-500 hover:text-dark-700 text-[11px] font-semibold flex items-center gap-1 transition-colors px-2 py-1 rounded-lg hover:bg-dark-50"
                         >
@@ -671,6 +763,16 @@ function PengaturanContent() {
                           <span>{copiedNip === tim.id ? 'Tersalin' : 'Salin NIP'}</span>
                         </button>
                       )}
+                      {timList.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTimTarget(tim)}
+                          className="p-1.5 rounded-lg text-dark-400 hover:bg-red-50 hover:text-red-600 transition-colors"
+                          title="Hapus Bidang"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -678,33 +780,37 @@ function PengaturanContent() {
             </div>
           </div>
 
-          {/* Modal Edit Tim & Penanggung Jawab */}
-          {editingTim && (
+          {/* Modal Tambah / Edit Bidang */}
+          {showTimModal && (
             <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in">
               <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-slide-in-up overflow-hidden">
-                <div className="flex items-center justify-between p-5 border-b border-dark-100 bg-gradient-to-r from-bps-blue-50/50 to-white">
+                <div className="flex items-center justify-between p-5 border-b border-dark-100 bg-gradient-to-r from-pln-blue-50/50 to-white">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-bps-blue-100/60 text-bps-blue flex items-center justify-center">
+                    <div className="w-9 h-9 rounded-xl bg-pln-blue-100/60 text-pln-blue flex items-center justify-center">
                       <Edit2 className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-dark-800 text-sm">Edit Tim & Penanggung Jawab</h3>
-                      <p className="text-[11px] text-dark-400">ID Tim: {editingTim.id}</p>
+                      <h3 className="font-bold text-dark-800 text-sm">
+                        {editingTim ? 'Edit Bidang & Penanggung Jawab' : 'Tambah Bidang Baru'}
+                      </h3>
+                      <p className="text-[11px] text-dark-400">
+                        {editingTim ? `ID: ${editingTim.id}` : 'Tambahkan divisi/bagian unit PLN'}
+                      </p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setEditingTim(null)}
+                    onClick={() => setShowTimModal(false)}
                     className="p-1.5 rounded-lg text-dark-400 hover:bg-dark-100 transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <form onSubmit={handleSaveEditTim} className="p-5 space-y-4">
+                <form onSubmit={handleSaveTim} className="p-5 space-y-4">
                   <div>
                     <label className="input-label text-xs font-semibold text-dark-700">
-                      Nama Tim / Subbagian <span className="text-red-500">*</span>
+                      Nama Bidang / Bagian <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -712,7 +818,7 @@ function PengaturanContent() {
                       value={timFormData.nama_tim}
                       onChange={(e) => setTimFormData({ ...timFormData, nama_tim: e.target.value })}
                       className="input text-xs font-medium"
-                      placeholder="Contoh: Tim Statistik Distribusi"
+                      placeholder="Contoh: Operasi & Pemeliharaan Jaringan"
                     />
                   </div>
 
@@ -726,11 +832,8 @@ function PengaturanContent() {
                       value={timFormData.penanggung_jawab}
                       onChange={(e) => setTimFormData({ ...timFormData, penanggung_jawab: e.target.value })}
                       className="input text-xs font-medium"
-                      placeholder="Contoh: Uswar M. Alghifari A.P, S.Tr.Stat."
+                      placeholder="Contoh: Budi Santoso, S.T."
                     />
-                    <p className="text-[10px] text-dark-400 mt-1">
-                      💡 Format kapital otomatis: huruf depan nama kapital dan gelar akademik kapital (Contoh: <code>Uswar M. Alghifari A.P, S.Tr.Stat.</code>)
-                    </p>
                   </div>
 
                   <div>
@@ -742,14 +845,14 @@ function PengaturanContent() {
                       value={timFormData.nip_pj}
                       onChange={(e) => setTimFormData({ ...timFormData, nip_pj: e.target.value })}
                       className="input text-xs font-mono"
-                      placeholder="Contoh: 19980512 202012 1002"
+                      placeholder="Contoh: 19900318 201501 1 004"
                     />
                   </div>
 
                   <div className="pt-3 border-t border-dark-100 flex items-center justify-end gap-2.5">
                     <button
                       type="button"
-                      onClick={() => setEditingTim(null)}
+                      onClick={() => setShowTimModal(false)}
                       className="btn-secondary text-xs py-2 px-4"
                     >
                       Batal
@@ -759,64 +862,153 @@ function PengaturanContent() {
                       className="btn-primary text-xs py-2 px-5 inline-flex items-center gap-1.5 shadow-sm"
                     >
                       <Save className="w-4 h-4" />
-                      <span>Simpan Perubahan</span>
+                      <span>Simpan</span>
                     </button>
                   </div>
                 </form>
               </div>
             </div>
           )}
+
+          {/* Modal Hapus Bidang */}
+          {deleteTimTarget && (
+            <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in">
+              <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-4 animate-slide-in-up">
+                <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 text-red-500 flex items-center justify-center mx-auto">
+                  <AlertTriangle className="w-6 h-6" />
+                </div>
+                <div className="text-center">
+                  <h3 className="text-base font-bold text-dark-800">Hapus Bidang?</h3>
+                  <p className="text-xs text-dark-500 mt-1">
+                    Hapus bidang <strong>&quot;{deleteTimTarget.nama_tim}&quot;</strong> dari daftar unit pemohon?
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 pt-2">
+                  <button type="button" onClick={() => setDeleteTimTarget(null)} className="btn-secondary text-xs flex-1">
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmDeleteTim}
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-700 flex-1"
+                  >
+                    Ya, Hapus
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Tab Content: Data Instansi BPS */}
+      {/* Tab Content: Data Unit PLN & Kop Surat (Bisa Diedit Admin) */}
       {activeTab === 'instansi' && (
-        <div className="card p-6 space-y-5">
-          <div className="border-b border-dark-100 pb-4">
-            <h3 className="text-base font-bold text-dark-800 flex items-center gap-2">
-              <Building className="w-5 h-5 text-bps-blue" />
-              Informasi Satuan Kerja BPS
-            </h3>
-            <p className="text-xs text-dark-400 mt-0.5">
-              Data instansi yang tercantum pada Kop Surat resmi & cetak dokumen
-            </p>
+        <form
+          onSubmit={(e) => handleSaveInstansiAndPejabat(e, 'Identitas Unit PLN & Kop Surat berhasil disimpan!')}
+          className="card p-6 space-y-5"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-dark-100 pb-4">
+            <div>
+              <h3 className="text-base font-bold text-dark-800 flex items-center gap-2">
+                <Building className="w-5 h-5 text-pln-blue" />
+                Informasi Unit Kerja PT PLN (Persero)
+              </h3>
+              <p className="text-xs text-dark-400 mt-0.5">
+                Data identitas yang tampil pada aplikasi, Kop Surat resmi, dan tanggal tanda tangan cetak dokumen
+              </p>
+            </div>
+            {userProfile.role === 'admin' && (
+              <button type="submit" className="btn-primary text-xs py-2 px-4 self-start">
+                <Save className="w-3.5 h-3.5" />
+                <span>Simpan Data Unit</span>
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="input-label text-xs font-semibold text-dark-700">Nama Instansi</label>
+              <label className="input-label text-xs font-semibold text-dark-700">Nama Aplikasi</label>
               <input
-                className="input text-sm"
-                defaultValue="BADAN PUSAT STATISTIK KABUPATEN OGAN KOMERING ULU SELATAN"
-                readOnly
+                className="input text-sm font-bold"
+                value={instansiForm.nama_aplikasi}
+                onChange={(e) => setInstansiForm({ ...instansiForm, nama_aplikasi: e.target.value })}
+                readOnly={userProfile.role !== 'admin'}
               />
             </div>
             <div>
-              <label className="input-label text-xs font-semibold text-dark-700">Kode Wilayah / Satker</label>
-              <input className="input text-sm font-mono" defaultValue="1608 - OKU SELATAN" readOnly />
+              <label className="input-label text-xs font-semibold text-dark-700">Nama Instansi / Perusahaan</label>
+              <input
+                className="input text-sm font-semibold"
+                value={instansiForm.nama_instansi}
+                onChange={(e) => setInstansiForm({ ...instansiForm, nama_instansi: e.target.value })}
+                readOnly={userProfile.role !== 'admin'}
+              />
             </div>
           </div>
 
-          <div>
-            <label className="input-label text-xs font-semibold text-dark-700">Alamat Kantor</label>
-            <input
-              className="input text-sm"
-              defaultValue="Jalan Raya R.A Kartini No. 3,5 Kecamatan Buay Rawan, Muaradua, OKU Selatan, Sumatera Selatan"
-              readOnly
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-2">
+              <label className="input-label text-xs font-semibold text-dark-700">Nama Unit (UP3 / ULP / Gudang)</label>
+              <input
+                className="input text-sm"
+                value={instansiForm.nama_unit}
+                onChange={(e) => setInstansiForm({ ...instansiForm, nama_unit: e.target.value })}
+                readOnly={userProfile.role !== 'admin'}
+              />
+            </div>
+            <div>
+              <label className="input-label text-xs font-semibold text-dark-700">Kode Unit</label>
+              <input
+                className="input text-sm font-mono"
+                value={instansiForm.kode_unit}
+                onChange={(e) => setInstansiForm({ ...instansiForm, kode_unit: e.target.value })}
+                readOnly={userProfile.role !== 'admin'}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="input-label text-xs font-semibold text-dark-700">Kota (Untuk Tanggal Tanda Tangan)</label>
+              <input
+                className="input text-sm"
+                value={instansiForm.kota}
+                onChange={(e) => setInstansiForm({ ...instansiForm, kota: e.target.value })}
+                readOnly={userProfile.role !== 'admin'}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="input-label text-xs font-semibold text-dark-700">Alamat Kantor</label>
+              <input
+                className="input text-sm"
+                value={instansiForm.alamat}
+                onChange={(e) => setInstansiForm({ ...instansiForm, alamat: e.target.value })}
+                readOnly={userProfile.role !== 'admin'}
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="input-label text-xs font-semibold text-dark-700">Website Resmi</label>
-              <input className="input text-sm" defaultValue="https://okuselatankab.bps.go.id" readOnly />
+              <input
+                className="input text-sm"
+                value={instansiForm.website}
+                onChange={(e) => setInstansiForm({ ...instansiForm, website: e.target.value })}
+                readOnly={userProfile.role !== 'admin'}
+              />
             </div>
             <div>
               <label className="input-label text-xs font-semibold text-dark-700">Email Kedinasan</label>
-              <input className="input text-sm" defaultValue="bps1608@bps.go.id" readOnly />
+              <input
+                className="input text-sm"
+                value={instansiForm.email}
+                onChange={(e) => setInstansiForm({ ...instansiForm, email: e.target.value })}
+                readOnly={userProfile.role !== 'admin'}
+              />
             </div>
           </div>
-        </div>
+        </form>
       )}
 
       {/* Modal Ganti Password */}
@@ -825,7 +1017,7 @@ function PengaturanContent() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-slide-in-up overflow-hidden">
             <div className="flex items-center justify-between p-5 border-b border-dark-100 bg-gradient-to-r from-dark-50 to-white">
               <div className="flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-bps-blue" />
+                <KeyRound className="w-5 h-5 text-pln-blue" />
                 <h2 className="text-base font-bold text-dark-800">Ganti Password Akun</h2>
               </div>
               <button

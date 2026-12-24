@@ -13,7 +13,6 @@ import {
   FileBarChart,
   Users,
   Settings,
-  BarChart3,
   ChevronLeft,
   ChevronRight,
   X,
@@ -21,6 +20,7 @@ import {
   Home,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useInstansiConfig } from '@/lib/use-instansi-config';
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -66,7 +66,7 @@ const navSections = [
     ],
   },
   {
-    title: 'PERMINTAAN ATK',
+    title: 'PERMINTAAN BARANG',
     userOnly: true,
     items: [
       { label: 'Permintaan Barang', href: '/transaksi-keluar', icon: ArrowUpFromLine },
@@ -106,89 +106,95 @@ export default function Sidebar({
   pendingCount = 0,
 }: SidebarProps) {
   const pathname = usePathname();
+  const instansi = useInstansiConfig();
 
   return (
     <>
       {/* Mobile overlay */}
       {isMobileOpen && (
         <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden animate-fade-in"
+          aria-hidden="true"
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
           onClick={onCloseMobile}
         />
       )}
 
       <aside
         className={cn(
-          'fixed top-0 left-0 h-full z-50 bg-gradient-to-b from-[#003665] via-[#002647] to-[#00172e] shadow-sidebar transition-all duration-300 flex flex-col',
+          'fixed top-0 left-0 h-full z-50 bg-gradient-to-b from-[#002B5B] via-[#001F44] to-[#001228] shadow-sidebar transition-all duration-300 flex flex-col select-none',
           isCollapsed ? 'w-[72px]' : 'w-[260px]',
-          isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+          isMobileOpen
+            ? 'translate-x-0 pointer-events-auto'
+            : '-translate-x-full pointer-events-none lg:translate-x-0 lg:pointer-events-auto',
         )}
       >
         {/* Header */}
         <div className={cn(
-          'flex items-center h-16 px-3.5 flex-shrink-0',
+          'flex items-center h-16 px-3.5 flex-shrink-0 gap-2',
           isCollapsed ? 'justify-center' : 'justify-between'
         )}>
           {!isCollapsed ? (
-            <div className="flex items-center justify-between w-full">
-              <div className="flex items-center gap-2.5 animate-fade-in min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md flex-shrink-0 ring-2 ring-bps-orange/30">
+            <div className="flex items-center justify-between flex-1 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-white p-1 flex items-center justify-center shadow-md flex-shrink-0 ring-2 ring-pln-yellow/40">
                   <img
-                    src="/images/logo-bps.svg"
-                    alt="Logo BPS"
+                    src="/images/logo-pln.svg"
+                    alt="Logo PT PLN (Persero)"
                     className="w-full h-full object-contain"
                   />
                 </div>
                 <div className="min-w-0">
-                  <h1 className="text-xs font-black text-white tracking-wider leading-none truncate">SIMPAN OKUS</h1>
-                  <p className="text-[7.5px] text-amber-300 font-extrabold mt-1 tracking-tight truncate uppercase">
-                    BPS OKU SELATAN
+                  <h1 className="text-xs font-black text-white tracking-wider leading-none truncate">
+                    {instansi.nama_aplikasi}
+                  </h1>
+                  <p className="text-[7.5px] text-pln-yellow font-extrabold mt-1 tracking-tight truncate uppercase">
+                    {instansi.nama_instansi}
                   </p>
                 </div>
               </div>
 
-              {/* Tombol Ciutkan di atas samping logo dan tulisan BPS */}
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className="hidden lg:flex items-center justify-center w-7 h-7 rounded-lg text-white/70 hover:text-white hover:bg-white/15 transition-all flex-shrink-0 ml-1.5"
+                className="hidden lg:flex items-center justify-center w-7 h-7 rounded-lg text-white/70 hover:text-white hover:bg-white/15 transition-all flex-shrink-0 ml-1.5 cursor-pointer"
                 title="Ciutkan Menu"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4 pointer-events-none" />
               </button>
             </div>
           ) : (
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="w-10 h-10 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md ring-2 ring-bps-orange/30 hover:ring-white transition-all group relative"
+              className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-md ring-2 ring-pln-yellow/40 hover:ring-white transition-all group relative cursor-pointer"
               title="Klik untuk Luaskan Menu"
             >
               <img
-                src="/images/logo-bps.svg"
-                alt="Logo BPS"
-                className="w-full h-full object-contain group-hover:opacity-30 transition-opacity"
+                src="/images/logo-pln.svg"
+                alt="Logo PT PLN (Persero)"
+                className="w-full h-full object-contain group-hover:opacity-30 transition-opacity pointer-events-none"
               />
-              <ChevronRight className="w-5 h-5 text-bps-blue absolute opacity-0 group-hover:opacity-100 transition-opacity" />
+              <ChevronRight className="w-5 h-5 text-pln-blue absolute opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
             </button>
           )}
 
           {/* Mobile close */}
           <button
+            type="button"
             onClick={onCloseMobile}
-            className="lg:hidden text-white/60 hover:text-white p-1"
+            aria-label="Tutup menu navigasi"
+            className="lg:hidden text-white/70 hover:text-white p-1.5 rounded-lg hover:bg-white/10 flex-shrink-0 cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5 pointer-events-none" />
           </button>
         </div>
 
-        {/* BPS Tricolor Ribbon (Biru, Orange, Hijau) */}
-        <div className="h-[4px] w-full bg-gradient-to-r from-bps-blue via-bps-orange to-bps-green flex-shrink-0 shadow-sm" />
+        {/* PLN Electric Ribbon (Biru, Cyan, Kuning Petir) */}
+        <div className="h-[4px] w-full bg-gradient-to-r from-pln-blue via-pln-teal to-pln-yellow flex-shrink-0 shadow-sm" />
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto py-4 space-y-1">
+        <nav className="flex-1 min-h-0 overflow-y-auto py-2 space-y-0.5">
           {navSections.map((section, sIdx) => {
-            // Filter sections by role
             if (section.adminOnly && userRole !== 'admin') return null;
             if ((section as any).userOnly && userRole !== 'user') return null;
 
@@ -199,14 +205,14 @@ export default function Sidebar({
             if (visibleItems.length === 0) return null;
 
             return (
-              <div key={sIdx} className="mb-2">
+              <div key={sIdx} className="mb-1">
                 {!isCollapsed && (
-                  <p className="px-6 py-2 text-[10px] font-bold text-amber-200/60 tracking-widest uppercase">
+                  <p className="px-6 py-1 text-[10px] font-bold text-sky-200/60 tracking-widest uppercase">
                     {section.title}
                   </p>
                 )}
                 {isCollapsed && sIdx > 0 && (
-                  <div className="mx-4 border-t border-white/10 my-2" />
+                  <div className="mx-4 border-t border-white/10 my-1.5" />
                 )}
                 {visibleItems.map((item) => {
                   const Icon = item.icon;
@@ -220,21 +226,21 @@ export default function Sidebar({
                       onClick={onCloseMobile}
                       title={isCollapsed ? item.label : undefined}
                       className={cn(
-                        'flex items-center gap-3 mx-2 rounded-lg transition-all duration-200 text-sm relative',
-                        isCollapsed ? 'px-0 py-2.5 justify-center' : 'px-4 py-2.5',
+                        'flex items-center gap-3 mx-2 rounded-lg transition-colors duration-150 text-sm relative cursor-pointer',
+                        isCollapsed ? 'px-0 py-2 justify-center' : 'px-4 py-2',
                         isActive
-                          ? 'bg-gradient-to-r from-white/20 to-white/10 text-white font-bold shadow-sm border-l-4 border-bps-orange'
+                          ? 'bg-gradient-to-r from-white/20 to-white/10 text-white font-bold shadow-sm border-l-4 border-pln-yellow'
                           : 'text-white/75 hover:bg-white/10 hover:text-white',
                       )}
                     >
                       {isActive && (
-                        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-bps-orange rounded-r-full shadow-[0_0_8px_#F5821F]" />
+                        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-pln-yellow rounded-r-full shadow-[0_0_8px_#FFD100] pointer-events-none" />
                       )}
-                      <Icon className={cn('flex-shrink-0', isCollapsed ? 'w-5 h-5' : 'w-[18px] h-[18px]')} />
-                      {!isCollapsed && <span>{item.label}</span>}
+                      <Icon className={cn('flex-shrink-0 pointer-events-none', isCollapsed ? 'w-5 h-5' : 'w-[18px] h-[18px]')} />
+                      {!isCollapsed && <span className="pointer-events-none truncate">{item.label}</span>}
                       {showBadge && (
                         <span className={cn(
-                          'bg-bps-orange text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center',
+                          'bg-pln-orange text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center pointer-events-none',
                           isCollapsed ? 'absolute -top-1 -right-1' : 'ml-auto'
                         )}>
                           {pendingCount}
@@ -249,32 +255,32 @@ export default function Sidebar({
         </nav>
 
         {/* Role indicator */}
-        <div className="px-3 py-3 border-t border-white/10 flex-shrink-0">
+        <div className="px-3 py-2.5 border-t border-white/10 flex-shrink-0">
           {!isCollapsed ? (
             <div className={cn(
               'px-3 py-2 rounded-xl text-xs flex items-center justify-between',
               userRole === 'admin'
-                ? 'bg-bps-orange/20 border border-bps-orange/40 text-bps-orange-200'
-                : 'bg-bps-green/20 border border-bps-green/40 text-bps-green-200'
+                ? 'bg-pln-teal/20 border border-pln-teal/40 text-sky-100'
+                : 'bg-pln-green/20 border border-pln-green/40 text-emerald-100'
             )}>
               <div className="flex items-center gap-2">
                 <div className={cn(
                   'w-2 h-2 rounded-full animate-pulse',
-                  userRole === 'admin' ? 'bg-bps-orange' : 'bg-bps-green'
+                  userRole === 'admin' ? 'bg-pln-yellow' : 'bg-pln-green'
                 )} />
                 <span className="font-bold tracking-wide">
-                  {userRole === 'admin' ? 'ADMIN PERSEDIAAN' : 'PEGAWAI BPS'}
+                  {userRole === 'admin' ? 'ADMIN GUDANG' : 'PEGAWAI PLN'}
                 </span>
               </div>
-              <span className="text-[10px] opacity-75 font-mono">OKU-S</span>
+              <span className="text-[10px] opacity-80 font-mono">PLN</span>
             </div>
           ) : (
             <div className="flex justify-center py-1">
               <div
-                title={userRole === 'admin' ? 'Admin Persediaan' : 'User Pegawai'}
+                title={userRole === 'admin' ? 'Admin Gudang' : 'Pegawai PLN'}
                 className={cn(
                   'w-3 h-3 rounded-full',
-                  userRole === 'admin' ? 'bg-bps-orange shadow-[0_0_8px_#F5821F]' : 'bg-bps-green shadow-[0_0_8px_#6DBE45]'
+                  userRole === 'admin' ? 'bg-pln-yellow shadow-[0_0_8px_#FFD100]' : 'bg-pln-green shadow-[0_0_8px_#10B981]'
                 )}
               />
             </div>

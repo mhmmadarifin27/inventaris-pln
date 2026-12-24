@@ -120,8 +120,8 @@ export async function POST(req: Request) {
           updateData.keterangan = JSON.stringify({
             note: body.keterangan || '',
             jenis_pengeluaran: body.jenis_pengeluaran || 'habis_pakai',
-            tim_pemohon: body.tim_pemohon || 'tim-sosial',
-            nama_tim: body.nama_tim || 'Tim Sosial',
+            tim_pemohon: body.tim_pemohon || 'keuangan-umum',
+            nama_tim: body.nama_tim || 'Keuangan, SDM & Umum',
             penanggung_jawab: body.penanggung_jawab || 'Pegawai',
             nip_pj: body.nip_pj || '-',
             items: body.items,
@@ -163,7 +163,7 @@ export async function POST(req: Request) {
       id_barang: primaryIdBarang,
       jumlah: body.jumlah || (items.reduce((s: number, i: any) => s + (i.jumlah || 0), 0)) || 1,
       tanggal: body.tanggal || new Date().toISOString().split('T')[0],
-      tujuan: body.nama_tim || body.tujuan || 'Kantor BPS',
+      tujuan: body.nama_tim || body.tujuan || 'Unit PLN',
       pemohon: body.penanggung_jawab || body.pemohon || 'Pegawai',
       status: body.status || 'pending',
       keterangan: typeof body.keterangan === 'string' && body.keterangan.startsWith('{')
@@ -171,8 +171,8 @@ export async function POST(req: Request) {
         : JSON.stringify({
             note: body.keterangan || '',
             jenis_pengeluaran: body.jenis_pengeluaran || 'habis_pakai',
-            tim_pemohon: body.tim_pemohon || 'tim-sosial',
-            nama_tim: body.nama_tim || 'Tim Sosial',
+            tim_pemohon: body.tim_pemohon || 'keuangan-umum',
+            nama_tim: body.nama_tim || 'Keuangan, SDM & Umum',
             penanggung_jawab: body.penanggung_jawab || 'Pegawai',
             nip_pj: body.nip_pj || '-',
             items: items,

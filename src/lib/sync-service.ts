@@ -1,34 +1,35 @@
 import type { TransaksiKeluar, TransaksiMasuk, Barang } from '@/types';
 
 export const KATEGORI_LOOKUP: Record<number, string> = {
-  1: 'Alat Tulis Kantor',
-  2: 'Peralatan Komputer',
-  3: 'Perlengkapan Rumah Tangga',
-  4: 'Alat Kebersihan',
-  5: 'Perlengkapan Cetakan',
-  6: 'Peralatan Elektronik',
+  1: 'Alat Tulis Kantor & Cetakan',
+  2: 'Material Jaringan & Kabel',
+  3: 'Alat Pengukur & Pembatas (APP)',
+  4: 'Perlengkapan K3 & APD',
+  5: 'Peralatan Komputer & IT',
+  6: 'Perlengkapan Rumah Tangga & Kebersihan',
 };
 
 export const SATUAN_LOOKUP: Record<number, string> = {
   1: 'Buah',
-  2: 'Rim',
-  3: 'Lusin',
-  4: 'Pak',
-  5: 'Dus',
-  6: 'Set',
-  7: 'Unit',
-  8: 'Lembar',
-  9: 'Roll',
-  10: 'Botol',
-  11: 'Kotak',
+  2: 'Unit',
+  3: 'Set',
+  4: 'Meter',
+  5: 'Roll',
+  6: 'Rim',
+  7: 'Pak',
+  8: 'Kotak',
+  9: 'Dus',
+  10: 'Lembar',
+  11: 'Pasang',
   12: 'Batang',
 };
 
 export const LOKASI_LOOKUP: Record<number, string> = {
-  1: 'Gudang Utama',
-  2: 'Gudang ATK',
-  3: 'Rak Server',
-  4: 'Ruang Arsip',
+  1: 'Gudang Utama Material',
+  2: 'Rak APP & Meter',
+  3: 'Rak Kabel & Aksesoris',
+  4: 'Gudang ATK & Arsip',
+  5: 'Ruang K3 & APD',
 };
 
 // ==========================================================
@@ -39,7 +40,7 @@ export function parseRemoteBarang(rows: any[]): Barang[] {
   return rows.map((r) => {
     const katObj = r.kategori || {
       id: r.id_kategori || 1,
-      nama_kategori: KATEGORI_LOOKUP[r.id_kategori] || 'Alat Tulis Kantor',
+      nama_kategori: KATEGORI_LOOKUP[r.id_kategori] || 'Alat Tulis Kantor & Cetakan',
       deskripsi: null,
       created_at: '',
     };
@@ -50,7 +51,7 @@ export function parseRemoteBarang(rows: any[]): Barang[] {
     };
     const lokObj = r.lokasi || {
       id: r.id_lokasi || 1,
-      nama_lokasi: LOKASI_LOOKUP[r.id_lokasi] || 'Gudang Persediaan Barang',
+      nama_lokasi: LOKASI_LOOKUP[r.id_lokasi] || 'Gudang Utama Material',
       deskripsi: null,
       created_at: '',
     };
@@ -206,8 +207,8 @@ export function parseRemoteTransaksiKeluar(rows: any[], barangList: Barang[]): T
       id: r.id,
       no_dokumen: r.no_dokumen,
       tanggal: r.tanggal,
-      tim_pemohon: meta.tim_pemohon || 'tim-sosial',
-      nama_tim: meta.nama_tim || r.tujuan || 'Kantor BPS',
+      tim_pemohon: meta.tim_pemohon || 'keuangan-umum',
+      nama_tim: meta.nama_tim || r.tujuan || 'Unit PLN',
       penanggung_jawab: meta.penanggung_jawab || r.pemohon || 'Pegawai',
       nip_pj: meta.nip_pj || '-',
       jenis_pengeluaran: meta.jenis_pengeluaran || 'habis_pakai',

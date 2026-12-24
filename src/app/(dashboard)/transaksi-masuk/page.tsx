@@ -9,6 +9,7 @@ import { mockTransaksiMasuk, mockBarang } from '@/lib/mock-data';
 import type { TransaksiMasuk, SumberBarangMasuk, Barang } from '@/types';
 import { cn, formatCurrency, formatDateShort, formatDate, formatTanggalTandaTangan } from '@/lib/utils';
 import KopSurat from '@/components/KopSurat';
+import { useInstansiConfig } from '@/lib/use-instansi-config';
 import {
   fetchAndSyncTransaksiMasuk,
   pushTransaksiMasuk,
@@ -33,6 +34,7 @@ interface FormMasukItem {
 }
 
 export default function TransaksiMasukPage() {
+  const instansi = useInstansiConfig();
   const [transaksiList, setTransaksiList] = useState<TransaksiMasuk[]>([...mockTransaksiMasuk]);
   const [barangList, setBarangList] = useState<Barang[]>(() => {
     if (typeof window !== 'undefined') {
@@ -288,7 +290,7 @@ export default function TransaksiMasukPage() {
     if (sumber === 'Pembelian') {
       return `NOTA/${year}/${month}/${String(count).padStart(3, '0')}`;
     }
-    return `BAST/BPS-SUMSEL/${year}/${month}/${String(count).padStart(3, '0')}`;
+    return `BAST/PLN-LOG/${year}/${month}/${String(count).padStart(3, '0')}`;
   };
 
   const filtered = transaksiList.filter(t =>
@@ -299,7 +301,7 @@ export default function TransaksiMasukPage() {
 
   const totalItemsBulanIni = filtered.reduce((sum, t) => sum + t.items.reduce((s, i) => s + i.jumlah, 0), 0);
   const totalPembelianBulanIni = filtered.filter(t => t.sumber === 'Pembelian').length;
-  const totalTransferBulanIni = filtered.filter(t => t.sumber === 'Transfer Masuk').length;
+  const totalTransferBulanIni = filtered.filter(t => t.sumber !== 'Pembelian').length;
 
   const handleOpenAdd = () => {
     setEditItem(null);
@@ -309,7 +311,7 @@ export default function TransaksiMasukPage() {
     setFormNoDokumen(generateNextDocNo(today, transaksiList));
     setFormNoReferensi(generateNextNoRef('Pembelian', today, transaksiList));
     setFormItems([
-      { id_barang: null, nama_barang: '', jumlah: 1, keterangan: '', is_new: false, satuan: 'Buah', kategori: 'Alat Tulis Kantor' }
+      { id_barang: null, nama_barang: '', jumlah: 1, keterangan: '', is_new: false, satuan: 'Buah', kategori: 'Alat Tulis Kantor & Cetakan' }
     ]);
     setFormKeterangan('');
     setActiveSearchIdx(null);
@@ -761,7 +763,7 @@ export default function TransaksiMasukPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-dark-800">Transaksi Masuk</h1>
-          <p className="text-sm text-dark-400 mt-1">Catat barang masuk dari pembelian atau transfer dari provinsi</p>
+          <p className="text-sm text-dark-400 mt-1">Catat barang masuk dari pengadaan atau pengiriman unit induk / antar gudang</p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={() => { setEditItem(null); setFormSumber('Pembelian'); setShowModal(true); }} className="btn-primary">
@@ -774,8 +776,8 @@ export default function TransaksiMasukPage() {
       {/* Summary cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="card p-4 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-bps-green-50 flex items-center justify-center">
-            <ArrowDownToLine className="w-5 h-5 text-bps-green" />
+          <div className="w-10 h-10 rounded-lg bg-pln-green-50 flex items-center justify-center">
+            <ArrowDownToLine className="w-5 h-5 text-pln-green" />
           </div>
           <div>
             <p className="text-xl font-bold text-dark-800">{filtered.length}</p>
@@ -783,8 +785,8 @@ export default function TransaksiMasukPage() {
           </div>
         </div>
         <div className="card p-4 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-bps-blue-50 flex items-center justify-center">
-            <FileText className="w-5 h-5 text-bps-blue" />
+          <div className="w-10 h-10 rounded-lg bg-pln-blue-50 flex items-center justify-center">
+            <FileText className="w-5 h-5 text-pln-blue" />
           </div>
           <div>
             <p className="text-xl font-bold text-dark-800">{totalItemsBulanIni}</p>
@@ -792,8 +794,8 @@ export default function TransaksiMasukPage() {
           </div>
         </div>
         <div className="card p-4 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-bps-teal-50 flex items-center justify-center">
-            <Calendar className="w-5 h-5 text-bps-teal" />
+          <div className="w-10 h-10 rounded-lg bg-pln-teal-50 flex items-center justify-center">
+            <Calendar className="w-5 h-5 text-pln-teal" />
           </div>
           <div>
             <p className="text-xl font-bold text-dark-800">
@@ -837,7 +839,7 @@ export default function TransaksiMasukPage() {
               {filtered.map((trx) => (
                 <tr key={trx.id} className="[&>td]:align-top [&>td]:py-3">
                   <td>
-                    <span className="font-mono text-xs font-medium text-bps-blue bg-bps-blue-50 px-2 py-1 rounded">
+                    <span className="font-mono text-xs font-medium text-pln-blue bg-pln-blue-50 px-2 py-1 rounded">
                       {trx.no_dokumen}
                     </span>
                   </td>
@@ -845,8 +847,8 @@ export default function TransaksiMasukPage() {
                   <td>
                     <span className={cn(
                       'badge',
-                      trx.sumber === 'Pembelian' && 'bg-bps-blue-50 text-bps-blue-700',
-                      trx.sumber === 'Transfer Masuk' && 'bg-bps-green-50 text-bps-green-700',
+                      trx.sumber === 'Pembelian' && 'bg-pln-blue-50 text-pln-blue-700',
+                      trx.sumber === 'Transfer Masuk' && 'bg-pln-green-50 text-pln-green-700',
                     )}>
                       {trx.sumber}
                     </span>
@@ -863,7 +865,7 @@ export default function TransaksiMasukPage() {
                     <div className="space-y-1 min-w-[220px]">
                       {trx.items.length > 3 && (
                         <div className="flex items-center gap-1.5 mb-1.5">
-                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-bps-blue-50 text-bps-blue">
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-pln-blue-50 text-pln-blue">
                             {trx.items.length} Barang
                           </span>
                           <span className="text-[10px] text-dark-400">
@@ -883,7 +885,7 @@ export default function TransaksiMasukPage() {
                         <button
                           type="button"
                           onClick={() => toggleExpandTrx(trx.id)}
-                          className="text-[11px] font-medium text-bps-blue hover:text-bps-blue-700 hover:underline pt-1 block"
+                          className="text-[11px] font-medium text-pln-blue hover:text-pln-blue-700 hover:underline pt-1 block"
                         >
                           {expandedTrxIds.has(trx.id)
                             ? '▲ Ringkas tampilan'
@@ -904,7 +906,7 @@ export default function TransaksiMasukPage() {
                       </button>
                       <button
                         onClick={() => handleOpenEdit(trx)}
-                        className="p-1.5 rounded-lg text-dark-400 hover:text-bps-blue hover:bg-bps-blue-50 transition-colors"
+                        className="p-1.5 rounded-lg text-dark-400 hover:text-pln-blue hover:bg-pln-blue-50 transition-colors"
                         title="Edit Transaksi"
                       >
                         <Edit2 className="w-4 h-4" />
@@ -943,14 +945,14 @@ export default function TransaksiMasukPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto animate-slide-in-up">
             <div className="flex items-center justify-between p-5 border-b border-dark-100 sticky top-0 bg-white z-10">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-bps-green-50 flex items-center justify-center">
-                  <ArrowDownToLine className="w-5 h-5 text-bps-green" />
+                <div className="w-9 h-9 rounded-xl bg-pln-green-50 flex items-center justify-center">
+                  <ArrowDownToLine className="w-5 h-5 text-pln-green" />
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-dark-800">
                     {editItem ? 'Edit Transaksi Masuk' : 'Tambah Transaksi Masuk'}
                   </h2>
-                  <p className="text-xs text-dark-400">Penerimaan barang fisik ke gudang persediaan BPS</p>
+                  <p className="text-xs text-dark-400">Penerimaan fisik barang &amp; material ke gudang persediaan PLN</p>
                 </div>
               </div>
               <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg text-dark-400 hover:bg-dark-50">
@@ -969,8 +971,9 @@ export default function TransaksiMasukPage() {
                       onChange={(e) => handleSumberChange(e.target.value as SumberBarangMasuk)}
                       required
                     >
-                      <option value="Pembelian">Pembelian (Pengadaan Kantor)</option>
-                      <option value="Dari Provinsi">Dari Provinsi (BPS Provinsi)</option>
+                      <option value="Pembelian">Pembelian (Pengadaan Langsung)</option>
+                      <option value="Dari Unit Induk">Dari Unit Induk (Droping UID / UP3)</option>
+                      <option value="Transfer Antar Gudang">Transfer Antar Gudang PLN</option>
                     </select>
                   </div>
                   <div>
@@ -1007,13 +1010,13 @@ export default function TransaksiMasukPage() {
                   </label>
                   <input
                     className="input text-xs font-mono font-medium"
-                    placeholder={formSumber === 'Pembelian' ? 'Contoh: NOTA/2026/001' : 'Contoh: BAST/BPS-SUMSEL/128/VIII/2026'}
+                    placeholder={formSumber === 'Pembelian' ? 'Contoh: NOTA/2026/001' : 'Contoh: BAST/PLN-LOG/2026/08/001'}
                     value={formNoReferensi}
                     onChange={(e) => setFormNoReferensi(e.target.value)}
                     required
                   />
                   <p className="text-[10px] text-dark-400 mt-1">
-                    {formSumber === 'Pembelian' ? 'Nomor nota faktur pembelian barang' : 'Nomor BAST dari BPS Provinsi Sumatera Selatan'}
+                    {formSumber === 'Pembelian' ? 'Nomor nota faktur pembelian barang' : 'Nomor BAST / TUG dari Unit Induk atau Gudang Pengirim'}
                   </p>
                 </div>
 
@@ -1027,7 +1030,7 @@ export default function TransaksiMasukPage() {
                     <button
                       type="button"
                       onClick={addFormItem}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-bps-blue hover:text-bps-blue-700 bg-bps-blue-50 hover:bg-bps-blue-100 px-2.5 py-1.5 rounded-lg transition-colors"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-pln-blue hover:text-pln-blue-700 bg-pln-blue-50 hover:bg-pln-blue-100 px-2.5 py-1.5 rounded-lg transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Tambah Barang</span>
@@ -1076,7 +1079,7 @@ export default function TransaksiMasukPage() {
                                 </span>
                               )}
                               {!editItem && isNewItem && !selectedB && (
-                                <span className="text-[10px] bg-bps-blue-50 text-bps-blue-700 font-bold px-2 py-0.5 rounded-full flex items-center gap-1 border border-bps-blue-200">
+                                <span className="text-[10px] bg-pln-blue-50 text-pln-blue-700 font-bold px-2 py-0.5 rounded-full flex items-center gap-1 border border-pln-blue-200">
                                   ✨ Barang Baru (Stok Awal: 0)
                                 </span>
                               )}
@@ -1142,7 +1145,7 @@ export default function TransaksiMasukPage() {
                                       updateFormItem(idx, 'kategori', b.kategori?.nama_kategori || 'Alat Tulis Kantor');
                                       setActiveSearchIdx(null);
                                     }}
-                                    className="w-full text-left px-3 py-2 hover:bg-bps-blue-50 transition-colors flex items-center justify-between border-b border-dark-50 last:border-0"
+                                    className="w-full text-left px-3 py-2 hover:bg-pln-blue-50 transition-colors flex items-center justify-between border-b border-dark-50 last:border-0"
                                   >
                                     <div>
                                       <div className="text-xs font-bold text-dark-800">{b.nama_barang}</div>
@@ -1150,7 +1153,7 @@ export default function TransaksiMasukPage() {
                                         Kode: {b.kode_barang} &bull; {b.kategori?.nama_kategori || 'Umum'}
                                       </div>
                                     </div>
-                                    <span className="text-[11px] font-bold text-bps-blue bg-bps-blue-50 px-2.5 py-1 rounded-lg border border-bps-blue-100 whitespace-nowrap">
+                                    <span className="text-[11px] font-bold text-pln-blue bg-pln-blue-50 px-2.5 py-1 rounded-lg border border-pln-blue-100 whitespace-nowrap">
                                       Sisa Stok: {b.stok} {b.satuan?.nama_satuan || 'Buah'}
                                     </span>
                                   </button>
@@ -1222,7 +1225,7 @@ export default function TransaksiMasukPage() {
                           {selectedB && (
                             <div className="text-[11px] text-dark-600 bg-white/80 p-2 rounded-lg border border-dark-100 flex items-center justify-between">
                               <span>
-                                Sisa Stok: <strong className="text-dark-800">{currentStock}</strong> {selectedB.satuan?.nama_satuan || currentSatuan} &bull; Masuk: <strong className="text-bps-blue font-bold">+{Number(item.jumlah) || 0}</strong> {currentSatuan}
+                                Sisa Stok: <strong className="text-dark-800">{currentStock}</strong> {selectedB.satuan?.nama_satuan || currentSatuan} &bull; Masuk: <strong className="text-pln-blue font-bold">+{Number(item.jumlah) || 0}</strong> {currentSatuan}
                               </span>
                               <span className="text-emerald-600 font-bold">
                                 Total: {currentStock + (Number(item.jumlah) || 0)} {currentSatuan}
@@ -1414,7 +1417,7 @@ export default function TransaksiMasukPage() {
             `}} />
 
             <div className="p-8 print:p-0 text-black bg-white" id="print-area">
-              {/* KOP SURAT RESMI BPS */}
+              {/* KOP SURAT RESMI PLN */}
               <KopSurat />
 
               <h4 className="text-center font-bold text-black mb-5 print:mb-4 text-base print:text-lg uppercase tracking-wider underline underline-offset-4">
@@ -1440,7 +1443,7 @@ export default function TransaksiMasukPage() {
                       className="font-semibold whitespace-nowrap"
                       style={{ whiteSpace: 'nowrap', wordBreak: 'keep-all', hyphens: 'none' }}
                     >
-                      : {showPrintPreview.sumber === 'Pembelian' ? 'Pembelian (Pengadaan Kantor)' : 'Transfer Masuk dari BPS Provinsi'}
+                      : {showPrintPreview.sumber === 'Pembelian' ? 'Pembelian (Pengadaan Langsung)' : showPrintPreview.sumber === 'Transfer Antar Gudang' ? 'Transfer Antar Gudang PLN' : 'Droping dari Unit Induk PLN'}
                     </span>
                   </div>
                 </div>
@@ -1506,7 +1509,7 @@ export default function TransaksiMasukPage() {
                 Catatan: {showPrintPreview.keterangan || '-'}
               </p>
 
-              {/* Tanda Tangan Format Resmi BPS (.signature-block seragam) */}
+              {/* Tanda Tangan Format Resmi (.signature-block seragam) */}
               <div className="signature-block">
                 <div className="sig-col">
                   <p className="sig-title">Yang Menyerahkan,</p>
@@ -1519,15 +1522,15 @@ export default function TransaksiMasukPage() {
                   </p>
                 </div>
                 <div className="sig-col">
-                  <p>{formatTanggalTandaTangan(tglCetakDokumen)}</p>
+                  <p>{formatTanggalTandaTangan(tglCetakDokumen, instansi.kota)}</p>
                   <p className="sig-title">Petugas Pengelola Persediaan</p>
                   <div className="sig-space" />
                   <p>
                     <span className="sig-name">
-                      Guspita Karleni, S.Si
+                      {instansi.pengelola_persediaan.nama}
                     </span>
                   </p>
-                  <p className="sig-nip">NIP. 19970806 202521 2039</p>
+                  <p className="sig-nip">NIP. {instansi.pengelola_persediaan.nip}</p>
                 </div>
               </div>
             </div>
@@ -1539,9 +1542,9 @@ export default function TransaksiMasukPage() {
       {showQuickAddBarang && (
         <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-slide-in-up overflow-hidden">
-            <div className="flex items-center justify-between p-4 border-b border-dark-100 bg-bps-blue-50/50">
+            <div className="flex items-center justify-between p-4 border-b border-dark-100 bg-pln-blue-50/50">
               <div className="flex items-center gap-2">
-                <PlusCircle className="w-5 h-5 text-bps-blue" />
+                <PlusCircle className="w-5 h-5 text-pln-blue" />
                 <div>
                   <h3 className="text-sm font-bold text-dark-800">Tambah Barang Baru ke Master</h3>
                   <p className="text-[11px] text-dark-400">Barang otomatis terdaftar dengan stok awal 0</p>

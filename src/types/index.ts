@@ -1,6 +1,6 @@
 // ==========================================
-// SIPERSEDIA - Type Definitions
-// BPS Kab. OKU Selatan
+// SIMPAN PLN - Type Definitions & Config
+// Sistem Informasi Manajemen Persediaan PT PLN (Persero)
 // ==========================================
 
 export type UserRole = 'admin' | 'user';
@@ -57,7 +57,112 @@ export interface Barang {
 }
 
 // ==========================================
-// Tim Pemohon & Penanggung Jawab
+// Identitas Unit PLN & Pejabat Penandatangan
+// ==========================================
+
+export interface PejabatInfo {
+  nama: string;
+  nip: string;
+  jabatan: string;
+  peran: string;
+}
+
+export interface InstansiConfig {
+  nama_aplikasi: string;
+  tagline: string;
+  nama_instansi: string;
+  nama_unit: string;
+  kode_unit: string;
+  kota: string;
+  alamat: string;
+  website: string;
+  email: string;
+  pejabat_kpb: PejabatInfo;
+  pengelola_persediaan: PejabatInfo;
+}
+
+export const PEJABAT_KPB: PejabatInfo = {
+  nama: 'Manager Unit PLN',
+  nip: '19850101 201001 1 001',
+  jabatan: 'Manager Unit Pelaksana',
+  peran: 'Pejabat Berwenang / Mengetahui',
+};
+
+export const PENGELOLA_PERSEDIAAN: PejabatInfo = {
+  nama: 'Admin Gudang PLN',
+  nip: '19920510 201801 1 002',
+  jabatan: 'Staf Administrasi Gudang & Logistik',
+  peran: 'Administrator Gudang / Petugas Persediaan',
+};
+
+export const DEFAULT_INSTANSI_CONFIG: InstansiConfig = {
+  nama_aplikasi: 'SIMPAN PLN',
+  tagline: 'Sistem Informasi Manajemen Persediaan',
+  nama_instansi: 'PT PLN (PERSERO)',
+  nama_unit: 'UNIT PELAKSANA PELAYANAN PELANGGAN (UP3)',
+  kode_unit: 'PLN-UP3',
+  kota: 'Palembang',
+  alamat: 'Jl. Kapten A. Rivai No. 37, Kota Palembang, Sumatera Selatan',
+  website: 'https://web.pln.co.id',
+  email: 'gudang@pln.co.id',
+  pejabat_kpb: PEJABAT_KPB,
+  pengelola_persediaan: PENGELOLA_PERSEDIAAN,
+};
+
+export const INSTANSI_STORAGE_KEY = 'simpan_pln_instansi_config';
+
+export function getStoredInstansiConfig(): InstansiConfig {
+  if (typeof window === 'undefined') return DEFAULT_INSTANSI_CONFIG;
+  try {
+    const raw = localStorage.getItem(INSTANSI_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        ...DEFAULT_INSTANSI_CONFIG,
+        ...parsed,
+        pejabat_kpb: {
+          ...DEFAULT_INSTANSI_CONFIG.pejabat_kpb,
+          ...(parsed.pejabat_kpb || {}),
+        },
+        pengelola_persediaan: {
+          ...DEFAULT_INSTANSI_CONFIG.pengelola_persediaan,
+          ...(parsed.pengelola_persediaan || {}),
+        },
+      };
+    }
+  } catch (e) {
+    console.error(e);
+  }
+  return DEFAULT_INSTANSI_CONFIG;
+}
+
+export function saveStoredInstansiConfig(config: InstansiConfig): InstansiConfig {
+  const normalized: InstansiConfig = {
+    ...DEFAULT_INSTANSI_CONFIG,
+    ...config,
+    pejabat_kpb: {
+      ...DEFAULT_INSTANSI_CONFIG.pejabat_kpb,
+      ...(config.pejabat_kpb || {}),
+    },
+    pengelola_persediaan: {
+      ...DEFAULT_INSTANSI_CONFIG.pengelola_persediaan,
+      ...(config.pengelola_persediaan || {}),
+    },
+  };
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(INSTANSI_STORAGE_KEY, JSON.stringify(normalized));
+      window.dispatchEvent(new CustomEvent('instansiConfigUpdated', { detail: normalized }));
+      window.dispatchEvent(new Event('storage'));
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  return normalized;
+}
+
+// ==========================================
+// Bidang / Bagian Pemohon & Penanggung Jawab
 // ==========================================
 
 export interface TimPemohon {
@@ -67,34 +172,19 @@ export interface TimPemohon {
   nip_pj: string;
 }
 
-export const PEJABAT_KPB = {
-  nama: 'Rival Abdul Jabar, S.ST., M.Si.',
-  nip: '198311222007011003',
-  jabatan: 'Kepala BPS Kabupaten OKU Selatan',
-  peran: 'Kuasa Pengguna Barang',
-};
-
-export const PENGELOLA_PERSEDIAAN = {
-  nama: 'Guspita Karleni, S.Si',
-  nip: '199708062025212039',
-  jabatan: 'Penata Layanan Operasional',
-  peran: 'Administrator Gudang / Kuasa Pengguna Barang',
-};
-
 export const TIM_PEMOHON_LIST: TimPemohon[] = [
-  { id: 'kepala', nama_tim: 'Kepala BPS', penanggung_jawab: 'Rival Abdul Jabar, S.ST., M.Si.', nip_pj: '19831122 200701 1003' },
-  { id: 'tim-umum', nama_tim: 'Subbagian Umum', penanggung_jawab: 'Surya Wagito, SST', nip_pj: '19910814 201412 1001' },
-  { id: 'tim-sosial', nama_tim: 'Tim Statistik Sosial', penanggung_jawab: 'Fatonah Amini, S.Tr.Stat.', nip_pj: '19990317 202104 2001' },
-  { id: 'tim-distribusi', nama_tim: 'Tim Statistik Distribusi', penanggung_jawab: 'Uswar M. Alghifari A.P, S.Tr.Stat.', nip_pj: '19980512 202012 1002' },
-  { id: 'tim-pertanian', nama_tim: 'Tim Pertanian & Kehutanan', penanggung_jawab: 'Hera Yudho Kartiko, SP', nip_pj: '19861024 201003 1002' },
-  { id: 'tim-ipds', nama_tim: 'Tim IPDS', penanggung_jawab: 'Danu Abdi Saputra, S.Tr.Stat.', nip_pj: '20000626 202201 1005' },
-  { id: 'tim-nerwilis', nama_tim: 'Tim Neraca (Nerwilis)', penanggung_jawab: 'Nurlatifah Khoirun Nissa, S.Tr.Stat.', nip_pj: '19970823 201912 2001' },
-  { id: 'tim-pek-ktip', nama_tim: 'Tim PEK dan KTIP', penanggung_jawab: 'Josepa Sitanggang, S.Stat.', nip_pj: '19870819 200902 2006' },
+  { id: 'manajemen', nama_tim: 'Manajemen Unit', penanggung_jawab: 'Manager Unit PLN', nip_pj: '19840115 200901 1 001' },
+  { id: 'keuangan-umum', nama_tim: 'Keuangan, SDM & Umum', penanggung_jawab: 'Supervisor Umum & SDM', nip_pj: '19880420 201201 2 002' },
+  { id: 'perencanaan', nama_tim: 'Perencanaan & Evaluasi', penanggung_jawab: 'Asman Perencanaan', nip_pj: '19890712 201401 1 003' },
+  { id: 'jaringan', nama_tim: 'Operasi & Pemeliharaan Jaringan', penanggung_jawab: 'Supervisor Teknik / Jaringan', nip_pj: '19900318 201501 1 004' },
+  { id: 'konstruksi', nama_tim: 'Konstruksi & Penyambungan', penanggung_jawab: 'Supervisor Konstruksi', nip_pj: '19910925 201601 1 005' },
+  { id: 'transaksi-energi', nama_tim: 'Transaksi Energi (TE)', penanggung_jawab: 'Supervisor Transaksi Energi', nip_pj: '19921104 201701 2 006' },
+  { id: 'pelayanan', nama_tim: 'Pelayanan Pelanggan & Pemasaran', penanggung_jawab: 'Supervisor Pelayanan Pelanggan', nip_pj: '19930614 201801 2 007' },
+  { id: 'k3l', nama_tim: 'K3L & Keamanan', penanggung_jawab: 'Pejabat K3L & Keamanan', nip_pj: '19940228 201901 1 008' },
 ];
 
 /**
- * Format nama penanggung jawab agar huruf depan tiap kata kapital dan gelar akademik tetap kapital
- * Contoh: "USWAR M. ALGHIFARI A.P, S.Tr.Stat." -> "Uswar M. Alghifari A.P, S.Tr.Stat."
+ * Format nama penanggung jawab agar huruf depan tiap kata kapital dan gelar akademik tetap rapi.
  */
 export function formatNamaPJ(name?: string | null): string {
   if (!name) return '';
@@ -123,25 +213,27 @@ export function formatNamaPJ(name?: string | null): string {
   }
 
   const degreeMap: Record<string, string> = {
+    'st': 'S.T.',
+    's.t': 'S.T.',
+    's.t.': 'S.T.',
+    'mt': 'M.T.',
+    'm.t': 'M.T.',
+    'm.t.': 'M.T.',
     'sst': 'SST',
     's.st.': 'S.ST.',
     's.st': 'S.ST.',
     'm.si.': 'M.Si.',
     'm.si': 'M.Si.',
-    's.tr.stat.': 'S.Tr.Stat.',
-    's.tr.stat': 'S.Tr.Stat.',
-    'sp': 'SP',
-    's.p': 'S.P',
-    's.stat.': 'S.Stat.',
-    's.stat': 'S.Stat.',
     's.si': 'S.Si',
     's.si.': 'S.Si',
     's.kom': 'S.Kom',
     's.kom.': 'S.Kom',
-    's.e': 'S.E',
+    's.e': 'S.E.',
     's.e.': 'S.E.',
-    'mm': 'MM',
+    'mm': 'M.M.',
     'm.m.': 'M.M.',
+    'a.md': 'A.Md.',
+    'a.md.': 'A.Md.',
   };
 
   const formattedDegrees = degrees.map(deg => {
@@ -187,10 +279,15 @@ export function saveStoredTimList(timList: TimPemohon[]): void {
 }
 
 // ==========================================
-// Transaksi Masuk (Updated)
+// Transaksi Masuk
 // ==========================================
 
-export type SumberBarangMasuk = 'Pembelian' | 'Dari Provinsi' | 'Transfer Masuk';
+export type SumberBarangMasuk =
+  | 'Pembelian'
+  | 'Dari Unit Induk'
+  | 'Transfer Antar Gudang'
+  | 'Dari Provinsi'
+  | 'Transfer Masuk';
 
 export interface TransaksiMasukItem {
   id_barang: number;
@@ -206,7 +303,6 @@ export interface TransaksiMasuk {
   no_dokumen: string;
   tanggal: string;
   sumber: SumberBarangMasuk;
-  // Jika Pembelian: No. BAST, jika Transfer Masuk: No. Surat Pengantar
   no_referensi: string | null;
   items: TransaksiMasukItem[];
   keterangan: string | null;
@@ -216,8 +312,7 @@ export interface TransaksiMasuk {
 }
 
 // ==========================================
-// Transaksi Keluar / Pemakaian Barang (Updated)
-// No approval mechanism — admin langsung catat
+// Transaksi Keluar / Permintaan & Pengeluaran Barang
 // ==========================================
 
 export type JenisPengeluaran = 'habis_pakai' | 'rusak' | 'usang';
@@ -234,10 +329,10 @@ export interface TransaksiKeluar {
   id: number;
   no_dokumen: string;
   tanggal: string;
-  tim_pemohon: string;       // ID dari TIM_PEMOHON_LIST
-  nama_tim: string;          // Nama Tim
-  penanggung_jawab: string;  // Nama PJ
-  nip_pj: string;            // NIP PJ
+  tim_pemohon: string;
+  nama_tim: string;
+  penanggung_jawab: string;
+  nip_pj: string;
   jenis_pengeluaran?: JenisPengeluaran;
   status?: 'pending' | 'approved' | 'rejected';
   items: TransaksiKeluarItem[];
@@ -254,7 +349,7 @@ export interface TransaksiKeluar {
 export interface KartuKendaliEntry {
   id: number;
   tanggal: string;
-  no_referensi: string;  // No. Bon/Faktur/BAST
+  no_referensi: string;
   uraian: string;
   masuk: number;
   keluar: number;
@@ -263,19 +358,19 @@ export interface KartuKendaliEntry {
 
 export interface KartuKendali {
   id_barang: number;
-  kode_barang: string | null; // Opsional
+  kode_barang: string | null;
   nama_barang: string;
   satuan: string;
   tahun: number;
-  proyek_rutin?: string;      // Contoh: "Rutin" (sesuai formulir PDF 1)
-  halaman?: number;           // Contoh: 1
-  stock_awal_tahun?: number;  // Saldo awal tahun
+  proyek_rutin?: string;
+  halaman?: number;
+  stock_awal_tahun?: number;
   entries: KartuKendaliEntry[];
-  pengeluaran_bulanan?: { [bulan: number]: number }; // Pemetaan pengeluaran per bulan 1-12
+  pengeluaran_bulanan?: { [bulan: number]: number };
 }
 
 // ==========================================
-// Laporan Rekapitulasi Persediaan (Updated)
+// Laporan Rekapitulasi Persediaan
 // ==========================================
 
 export interface LaporanBulanan {
@@ -296,9 +391,24 @@ export interface RekapitulasiItem {
   pembelian: number;
   transfer_masuk: number;
   pengeluaran: number;
-  total_persediaan: number; // saldo_awal + pembelian + transfer_masuk - pengeluaran
+  total_persediaan: number;
   barang_rusak: number;
   barang_usang: number;
+}
+
+export interface RekapitulasiReportItem {
+  no: number;
+  uraian_barang: string;
+  satuan: string;
+  saldo_awal: number;
+  pembelian: number;
+  transfer_masuk: number;
+  pengeluaran: number;
+  total_persediaan: number;
+  barang_rusak: number;
+  barang_usang: number;
+  perTim: Record<string, number>;
+  sisa: number;
 }
 
 // Dashboard stats
